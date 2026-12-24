@@ -24,7 +24,7 @@ app_types:
 # stage: pr = every pull request, merge = main branch, nightly, release
 # method: auto = recipe must give a command, manual = checklist in manual_qa/, both
 categories:
-  static:        {title: Lint, types and formatting,        department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile, api, desktop, library, data], recommended: []}
+  static:        {title: "Lint, types and formatting",        department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile, api, desktop, library, data], recommended: []}
   unit:          {title: Unit tests,                        department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile, api, desktop, library, data], recommended: []}
   component:     {title: UI component tests,                department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile], recommended: [desktop]}
   integration:   {title: Integration tests (DB; queues; services), department: automation, stage: pr,  method: auto,   required: [api, data], recommended: [web, pwa, mobile, desktop, library]}
