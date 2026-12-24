@@ -102,8 +102,8 @@ flowchart LR
 | Acceptance criteria & risk tiering | C | C | I | C | I | **A / R** |
 | Feature Test Plan & RTM authoring | C | **R** | C | I | I | **A** |
 | Unit tests & local lint/hygiene | **A / R** | I | C | C | I | I |
-| API / contract / DDT automation | C | C | **A / R** | C | I | I |
-| E2E Playwright POM automation | C | C | **A / R** | I | I | I |
+| API / contract / DDT automation | **A / R** | C | C | C | I | I |
+| E2E Playwright POM automation | **A / R** | C | C | I | I | I |
 | Manual exploratory & WCAG 2.2 AA audits | I | **A / R** | C | I | I | C |
 | Test framework core (`core/`, `scripts/`) | C | C | **R** | **A** | C | I |
 | CI/CD quality gates & ephemeral envs | C | I | C | C | **A / R** | I |

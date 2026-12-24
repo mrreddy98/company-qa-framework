@@ -62,4 +62,4 @@ locust -f non_functional/load/locustfile.py \
 
 - Capture server-side telemetry alongside client load metrics (CPU, RAM, GC pauses, DB pool usage, queue depth).
 - Always warm up caches before recording baseline `p(95)` / `p(99)` numbers.
-- Compare against the previous release baseline; flag any **> 15% regression** in `p(95)` latency or throughput before signing off on the release gate.
+- Compare against the previous release baseline; flag any **> 10% regression** in `p(95)` latency or throughput before signing off on the release gate.

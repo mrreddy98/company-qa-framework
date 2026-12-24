@@ -95,8 +95,8 @@ Track leading and lagging quality metrics weekly per onboarded application:
 | **PR Gate Duration (p95)** | **< 5 min** | > 8 min | GitHub Actions workflow timing |
 | **PR First-Pass Green Rate** | **> 92%** | < 85% | GitHub Actions run history |
 | **Core Offline Suite Pass Rate** | **100%** | < 100% | `reports/junit.xml` (`-m core`) |
-| **Nightly Regression Pass Rate** | **> 98%** | < 95% | Allure history trend |
-| **Flaky Test Count (`@flaky`)** | **≤ 2% of suite** | Any item > 5 business days old | `pytest --collect-only -m flaky` |
+| **Nightly Regression Pass Rate** | **100%, quarantined tests excluded** | Any failure | Allure history trend |
+| **Flaky Test Count (`@flaky`)** | **≤ 1% of suite** | Any item > 5 business days old | `pytest --collect-only -m flaky` |
 | **Mean Time to Repair (MTTR) Red Main** | **< 2 hours** | > 4 hours | CI red-to-green timestamp delta |
 | **DDT Requirement Coverage** | **100% P0/P1 REQs mapped** | Unmapped P0 requirement | `manual_qa/rtm_template.csv` + CSV `req_id` column |
 | **Defect Escape Rate (UAT/Prod)** | **< 2% of P0/P1 bugs** | > 5% | Issue tracker labels |

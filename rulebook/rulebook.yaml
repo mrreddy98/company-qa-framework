@@ -39,14 +39,14 @@ categories:
   offline:       {title: Offline; install and update,       department: mobile,        stage: merge,   method: both,   required: [pwa], recommended: [mobile]}
   device:        {title: Interrupts; permissions; battery and network, department: mobile, stage: release, method: manual, required: [mobile], recommended: [pwa]}
   data_quality:  {title: Data and model quality,            department: data,          stage: nightly, method: auto,   required: [data], recommended: [api]}
-  resilience:    {title: Failure and recovery,              department: performance,   stage: nightly, method: auto,   required: [], recommended: [api, data, mobile, pwa]}
+  resilience:    {title: Failure and recovery,              department: performance,   stage: nightly, method: auto,   required: [api], recommended: [data, mobile, pwa]}
   exploratory:   {title: Exploratory testing,               department: functional,    stage: release, method: manual, required: [web, pwa, mobile, desktop], recommended: [api, data]}
   uat:           {title: Business sign-off,                 department: release,       stage: release, method: manual, required: [web, pwa, mobile, desktop], recommended: [api, data]}
 
 # One bar for every language. Recipes may be stricter, never looser.
 gates:
-  min_pass_rate: 95.0
-  max_flake_rate: 2.0
+  min_pass_rate: 100.0  # of tests that are not quarantined
+  max_flake_rate: 1.0   # quarantined share of all tests; one is always allowed
   max_p0_failures: 0
   max_p1_failures: 0
   min_line_coverage: 80.0

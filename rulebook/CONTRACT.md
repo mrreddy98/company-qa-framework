@@ -34,6 +34,8 @@ Rules
 
 1. Every stack writes JUnit XML and one of the three coverage formats.
 2. A P0 or P1 test carries `[P0]` or `[P1]` in its name; a quarantined one carries `[flaky]`. This works in every language.
+   Quarantined P2 to P4 tests do not count in the pass rate, but each needs an in-date entry in the app's
+   `quarantine.json`. P0 and P1 tests can never be quarantined or skipped: either one fails the gate.
 3. `verified: false` when the toolchain was not available. Never claim an example ran if it did not.
 4. No product names, real URLs, credentials or personal data. This repo is public.
 5. Required categories missing from `commands` must be covered by `extends` or by a checklist in `manual_qa/`.

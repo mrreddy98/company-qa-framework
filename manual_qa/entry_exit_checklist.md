@@ -92,3 +92,12 @@
 - [ ] Independent peer review + QA/On-call verification on staging
 - [ ] Post-deploy production smoke passed & monitoring verified green for `30 min`
 - [ ] Blameless RCA & permanent test-gap ticket scheduled (within `48h`)
+
+---
+
+## Gate 6 — After Every Production Deploy
+
+- [ ] Named person on watch who can roll back
+- [ ] Read-only `[P0]` smoke test passes against production
+- [ ] Error rate and response time watched for `30 min` and within normal range
+- [ ] Rolled back at once if either check fails, then investigated
