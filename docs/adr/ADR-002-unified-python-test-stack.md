@@ -1,6 +1,6 @@
 # ADR-002: Unified Python Test Stack
 
-- **Status:** Accepted
+- **Status:** Partly superseded by [ADR-007](ADR-007-rulebook-and-recipes.md) (one language for all tests)
 - **Date:** 2026-12-24
 - **Decision Makers:** `@company/sdet-core`, `@company/qa-leads`
 

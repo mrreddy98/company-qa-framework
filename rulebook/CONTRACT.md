@@ -90,3 +90,10 @@ In stacks without markers, put `[prod-safe]` in the test name. An app sets its c
 environments:
   staging: {commands: {e2e: {tool: Playwright, run: npm run test:e2e:stage}}}
 ```
+
+## No company applications in this repository
+
+- This repository holds shared rules, tools, recipes and small invented examples. Nothing else.
+- Do not add a real application's name, code, tests, URLs, screenshots or data, and do not run the examples against one.
+- An application's tests live in its own repository, next to its code, and use this framework from there.
+- `apps/` holds only the blank template.
