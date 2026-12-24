@@ -2,8 +2,8 @@
 """Scaffold a brand-new company application suite from `apps/_template/`.
 
 Example:
-    python scripts/new_app.py --name billing_demo --dry-run
-    python scripts/new_app.py --name billing_demo
+    python scripts/new_app.py --name orders --dest /path/to/your-app/qa --dry-run
+    python scripts/new_app.py --name orders --dest /path/to/your-app/qa
 """
 
 from __future__ import annotations
@@ -36,10 +36,10 @@ def validate_app_name(name: str) -> str:
     return cleaned
 
 
-def _transform_content(text: str, app_name: str, pascal_name: str) -> str:
+def _transform_content(text: str, app_name: str, pascal_name: str, package: str = "apps") -> str:
     upper_name = app_name.upper()
     replacements = [
-        ("apps._template", f"apps.{app_name}"),
+        ("apps._template", f"{package}.{app_name}"),
         ("TemplateAppClient", f"{pascal_name}Client"),
         ("build_template_client", f"build_{app_name}_client"),
         ("template_client", f"{app_name}_client"),
@@ -77,6 +77,10 @@ def scaffold_app(
         )
 
     pascal_name = _to_pascal_case(app_name)
+    # Tests import their own helpers as <folder>.<app>, so the folder must be a Python name.
+    package = dest_root.resolve().name
+    if not package.isidentifier() or package in {"core", "fixtures", "scripts"}:
+        raise ValueError(f"--dest folder {package!r} can't be used as a Python package name")
     written: list[Path] = []
     for src in sorted(template_dir.rglob("*")):
         if "__pycache__" in src.parts or src.suffix == ".pyc":
@@ -98,11 +102,31 @@ def scaffold_app(
         dst.parent.mkdir(parents=True, exist_ok=True)
         if src.suffix.lower() in _TEXT_EXTENSIONS:
             raw = src.read_text(encoding="utf-8")
-            dst.write_text(_transform_content(raw, app_name, pascal_name), encoding="utf-8")
+            dst.write_text(
+                _transform_content(raw, app_name, pascal_name, package), encoding="utf-8"
+            )
         else:
             dst.write_bytes(src.read_bytes())
 
+    if dest_root.resolve() != DEFAULT_DEST_ROOT.resolve():
+        written += _write_pytest_setup(dest_root, dry_run=dry_run)
     return written
+
+
+def _write_pytest_setup(dest_root: Path, *, dry_run: bool) -> list[Path]:
+    """Outside this repository a suite needs its own pytest setup. Never overwrites one."""
+    ini = (ROOT / "pytest.ini").read_text(encoding="utf-8")
+    ini = ini.replace("pythonpath = .\n", "pythonpath = ..\n")
+    ini = ini.replace("testpaths = tests_self examples\n", "testpaths = .\n")
+    files = {
+        dest_root / "pytest.ini": ini,
+        dest_root / "conftest.py": (ROOT / "conftest.py").read_text(encoding="utf-8"),
+    }
+    new = [path for path in files if not path.exists()]
+    if not dry_run:
+        for path in new:
+            path.write_text(files[path], encoding="utf-8")
+    return new
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -113,8 +137,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dest",
         type=Path,
-        default=DEFAULT_DEST_ROOT,
-        help="Destination parent directory (default: apps/).",
+        required=True,
+        help="Folder in your app's own repository, e.g. ../your-app/qa.",
     )
     parser.add_argument(
         "--template",
@@ -137,6 +161,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.dest.resolve().is_relative_to(ROOT):
+        print("ERROR: create the suite in your app's repository, not in this one", file=sys.stderr)
+        return 1
     try:
         files = scaffold_app(
             args.name,

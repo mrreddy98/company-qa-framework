@@ -1,6 +1,9 @@
-# New Application Onboarding Guide (10 Minutes)
+# Python suite onboarding
 
-Scale `company-qa-framework` to App #2, #3, ... #N using one standardized layout under `apps/<app_name>/`.
+For teams that want our ready-made Python helpers for API, browser and data-driven tests. New to the framework? Read [START_HERE](../START_HERE.md) first.
+
+> **Create the suite in your app's own repository, not here.** This public repository never holds real applications.
+> Run `python scripts/new_app.py --name orders --dest /path/to/your-app/qa` and use the paths below inside that folder.
 
 ---
 
@@ -11,27 +14,18 @@ Scale `company-qa-framework` to App #2, #3, ... #N using one standardized layout
 
 ---
 
-## 2. Scaffold the App Folder
+## 2. Create the suite
 
-### Option A — Automated Scaffolding Script (Recommended)
-
-```bash
-python scripts/new_app.py --name orders
-```
-
-*(If `scripts/new_app.py` supports additional flags in your checkout, run `python scripts/new_app.py --help` first.)*
-
-### Option B — Manual Template Copy
+From this framework's folder:
 
 ```bash
-cp -r apps/_template apps/orders
-cp -r api_collections/_template api_collections/orders
+python scripts/new_app.py --name orders --dest /path/to/your-app/qa
 ```
 
-Verify the resulting structure:
+It also adds a `pytest.ini` and `conftest.py` if you have none. You get:
 
 ```text
-apps/orders/
+qa/orders/
 ├── README.md
 ├── routes.py          # APIRoutes(str, Enum) — zero raw URLs in tests
 ├── schemas.py         # Pydantic v2 request/response contracts
@@ -64,20 +58,9 @@ apps/orders/
 
 ---
 
-## 4. Register Pytest Marker & Ownership
+## 4. Name an owner
 
-1. Add the app marker to `pytest.ini` (required because `--strict-markers` is enabled):
-   ```ini
-   markers =
-       ...
-       orders: Tests for the Orders service.
-   ```
-2. Update `testpaths` in `pytest.ini` (or run directly via `pytest apps/orders`).
-3. Add the owning squad to [`.github/CODEOWNERS`](../../.github/CODEOWNERS):
-   ```text
-   /apps/orders/               @company/orders-squad @company/qa-leads
-   /api_collections/orders/    @company/orders-squad
-   ```
+Add the team to the ownership file in **your** repository (`CODEOWNERS` on GitHub and GitLab) for `/qa/`. New pytest markers go in your `qa/pytest.ini`.
 
 ---
 
@@ -97,26 +80,24 @@ Start with a thin vertical slice before expanding:
 
 - **1 Smoke API check** (`@pytest.mark.api`, `@pytest.mark.smoke`): health endpoint + auth boundary (`401` without token).
 - **1 RBAC / negative check** (`@pytest.mark.security`): horizontal/vertical access denial (`403`).
-- **1 CSV DDT matrix** (`@pytest.mark.ddt`): boundary, equivalence, empty/whitespace, Unicode, and injection cases under `apps/orders/data/`.
+- **1 CSV DDT matrix** (`@pytest.mark.ddt`): boundary, equivalence, empty/whitespace, Unicode, and injection cases under `qa/orders/data/`.
 - **1 API-first E2E journey** (`@pytest.mark.e2e`): seed preconditions via `client.py`, verify critical UI flow via Page Objects.
 - **Manual Bruno collection:** Populate `api_collections/orders/` with `01_health.bru`, `02_login.bru`, and `environments/local.bru`.
 
 ---
 
-## 7. Verify & Open PR
+## 7. Run it
+
+In your app's `qa/` folder. `QA_HOME` is where you cloned this framework.
 
 ```bash
-ruff check apps/orders
-ruff format --check apps/orders
-
-# Offline core regression check (must remain green)
-pytest -m "core or example"
-
-# Run new app suite (when target URL is running)
-pytest apps/orders -m "api and not flaky" -n auto --alluredir=allure-results
+export PYTHONPATH="$QA_HOME"
+pytest -m ddt                       # needs no running app
+pytest -m "api and not flaky"       # needs ORDERS_API__URL
 ```
 
-Confirm before opening your PR:
-- [ ] Zero imports from other `apps/<other_app>/` folders.
-- [ ] Zero hardcoded URLs, tokens, or passwords.
-- [ ] All PR checklist items in [`CODE_REVIEW_STANDARDS.md`](./CODE_REVIEW_STANDARDS.md) satisfied.
+Before you open the pull request:
+
+- [ ] No fixed URLs, tokens or passwords in the tests
+- [ ] The most important journey has a `[P0]` test
+- [ ] [Code review standards](./CODE_REVIEW_STANDARDS.md) checked

@@ -1,15 +1,22 @@
-# Company QA & SDET Automation Framework (Enterprise Edition)
+# Company QA and SDET Framework
 
-Self-contained, company-owned, **MNC-grade Quality Engineering platform** built to scale across **every company application** with **zero runtime dependency on external reference repositories**.
+One standard way to test every company application, in any language: web, PWA, mobile, API, desktop, library and data.
 
-It brings together the discipline of three core functions in one repository:
-- **QA Strategy & Governance** — Test pyramid, shift-left SDLC, defect lifecycle & P0–P3 SLA, flaky quarantine SLA, TDM/Zero-PII policy, release readiness Go/No-Go gates, manual QA playbooks, and WCAG 2.2 AA checklists.
-- **Enterprise QA Architecture & DevSecOps** — Layered monorepo design, ADRs (`ADR-001` to `ADR-006`), Zero-Trust secrets & RBAC isolation, 4 multi-stage GitHub Actions workflows, pinned actions, `CODEOWNERS`, `dependabot`, pre-commit hooks, Semgrep/Trivy/Gitleaks/CycloneDX SBOM, and k6/Locust load suites.
-- **Core SDET Automation Engine** — `pytest` + `httpx` (retries + auth providers) + `Pydantic v2` + OpenAPI/JSON Schema contracts + security assertions + read-only DB assertions + Playwright POM/components/axe-core/visual snapshots + CSV/XLSX/JSON DDT + PII/schema validator + metrics/gate evaluator + flaky quarantine registry + CLI app scaffolding.
+- **The [rulebook](rulebook/rulebook.yaml)** says what every app must test. It is the same for everyone.
+- **A [recipe](recipes/)** says how, for your language. You choose the tools.
+- **One command** plans, runs and checks the tests in local, dev, stage and production.
 
-> **App-agnostic by design:** This repository does not hardcode or wire any single product. Every company application is onboarded cleanly under `apps/<app_name>/` via `python scripts/new_app.py --name <app_name>`.
+```bash
+python scripts/qa.py plan /path/to/app                        # what to test, what is missing
+python scripts/qa.py run  /path/to/app --env local --stage pr # run it
+python scripts/qa.py gate --junit '...' --coverage '...'      # may it be merged?
+```
 
----
+**New here? Read [START_HERE](docs/START_HERE.md).** It takes you to a first working test.
+
+Your app's tests live in your app's own repository. This repository holds only the shared rules, tools and invented examples.
+
+The rest of this page describes the Python engine for API, browser and data-driven tests.
 
 ## Documentation Index
 
@@ -95,7 +102,7 @@ make check-rtm
 make check-quarantine
 
 # Scaffold a new company app (dry-run preview first)
-python scripts/new_app.py --name billing_portal --dry-run
+python scripts/new_app.py --name orders --dest /path/to/your-app/qa --dry-run
 ```
 
 For browser E2E and load tests:

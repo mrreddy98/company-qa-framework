@@ -1,6 +1,6 @@
 # Start here
 
-New to testing? Follow the five steps below on your own app. You finish with one test that protects your most important feature, and a gate that stops a merge when it breaks.
+New to testing? Follow the six steps below on your own app. You finish with one test that protects your most important feature, and a gate that stops a merge when it breaks.
 
 **The one idea:** `rulebook/rulebook.yaml` says *what* to test. A recipe in `recipes/` says *how* for your language. **You choose the tools. The gates stay the same for everyone.**
 
@@ -23,7 +23,7 @@ Not sure, or more than one fits? Use the [project selection flowchart](reference
 From this repo:
 
 ```bash
-python scripts/qa_plan.py /path/to/app --type web
+python scripts/qa.py plan /path/to/app --type web
 ```
 
 It lists the test categories your app needs, the command for each, and the gaps.
@@ -65,17 +65,35 @@ def test_flat50(amount, total):
 
 Now break the code on purpose, for example by changing `>=` to `>`. The test must go red. If it stays green, it protects nothing.
 
-## 5. Turn on the gate
+## 5. Run your tests, then the gate
 
-`scripts/qa_gate.py` reads your reports and passes or fails the build:
+Run these in your app's folder. `QA_HOME` is where you cloned this framework.
 
 ```bash
-python scripts/qa_gate.py --junit "/path/to/app/out/junit.xml" --coverage cobertura:/path/to/app/out/cobertura.xml
+export QA_HOME=/path/to/company-qa-framework
+python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
+python "$QA_HOME/scripts/qa.py" gate --app . --stage pr \
+  --junit 'reports/junit/*.xml' --coverage lcov:coverage/lcov.info
 ```
+
+The plan prints the exact gate command for your app. The gate fails if any test fails, if a P0 or P1 test was skipped, or if a required category is missing.
 
 Your CI only has to call it, so it works on GitHub, GitLab, Azure DevOps, Bitbucket and Jenkins. Copy the file for your host from [ci/](../ci/README.md), then make the job a required check.
 
 Existing app with little coverage? Do not switch on a blocking gate today. Follow the [rollout guide](reference/ENTERPRISE_ROLLOUT.md).
+
+## 6. Test in all four places
+
+The tests stay the same. Only the target changes.
+
+| Where | When | Command | May tests change data? |
+| :--- | :--- | :--- | :--- |
+| Your machine | Before every push | `run . --env local --stage pr` | Yes |
+| Dev | Every pull request and merge | `run . --env dev --stage merge` | Yes, made-up data |
+| Stage | Nightly and before a release | `run . --env stage --stage release` | Yes, made-up data |
+| Production | Right after each deploy | `run . --env prod` | **No, read-only** |
+
+Production runs only commands you wrote for it in `qa.yaml`, and only tests marked `[prod-safe]` (`prod_safe` in Python). Use a read-only test account there as well: a tag is a label, not a lock. Details: [environments.yaml](../rulebook/environments.yaml).
 
 ## Where to go next
 
@@ -86,5 +104,5 @@ Existing app with little coverage? Do not switch on a blocking gate today. Follo
 | Know who checks what | [Departments](departments/README.md) |
 | Test by hand before a release | [Checklists by category](departments/README.md#every-category-its-owner-and-its-checklist) |
 | Decide how bad a bug is | [Defect triage matrix](../manual_qa/defect_triage_matrix.md) |
-| Use the shared Python suite in this repo | [New app onboarding](onboarding/NEW_APP_ONBOARDING.md) |
+| Use our Python API and browser helpers | [Python suite onboarding](onboarding/NEW_APP_ONBOARDING.md) |
 | Add a stack we do not list | [Contributing](../CONTRIBUTING.md#add-a-recipe) |
