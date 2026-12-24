@@ -47,4 +47,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 `QA_HOME` is the folder of this framework. For CI, copy `ci.yml`; for GitLab, Azure DevOps, Bitbucket or Jenkins, see [ci/](../../ci/README.md).
 
-**Not run here:** no Flutter SDK was available. The Flutter tag 3.50.4 was checked on GitHub; packages were not checked on pub.dev. `junitreport` has had no release for a long time. If it stops working, replace it in `qa.yaml` with another converter for `reports/tests.json`.
+**Tested on GitHub runners:** Flutter 3.50.4: format, analysis, unit and widget tests, JUnit XML and coverage. No phone or emulator was used. `junitreport` has had no release for a long time. If it stops working, replace it in `qa.yaml` with another converter for `reports/tests.json`.

@@ -33,4 +33,4 @@ alternatives:
 reports:
   junit: [reports/junit/*.xml]
   coverage: {format: lcov, path: reports/coverage/lcov.info}
-verified: false # needs macOS, so nothing here was run
+verified: true # Swift package on macOS 26 with its own Swift version; no simulator

@@ -1,7 +1,7 @@
 id: flutter
 name: Flutter
 languages: [dart]
-versions: {supported: ["3.50"], tested: []}
+versions: {supported: ["3.50"], tested: ["3.50"]}
 app_types: [mobile, web, desktop]
 detect:
   contains: {pubspec.yaml: ["sdk: flutter"]}
@@ -25,4 +25,4 @@ alternatives:
 reports:
   junit: [reports/junit/*.xml]
   coverage: {format: lcov, path: reports/coverage/lcov.info}
-verified: false # no Flutter SDK was available, so nothing here was run
+verified: true # widget and unit tests; no device or emulator
