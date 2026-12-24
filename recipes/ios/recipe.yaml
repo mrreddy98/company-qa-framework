@@ -1,7 +1,7 @@
 id: ios
 name: iOS and iPadOS
 languages: [swift, objective-c]
-versions: {supported: ["Swift 6.2", "Swift 6.3", "Swift 6.4"], tested: []}
+versions: {supported: ["Xcode 26.6", "Swift 6.2", "Swift 6.3", "Swift 6.4"], tested: ["Xcode 26.6"]}
 app_types: [mobile]
 detect:
   files: ["*.xcodeproj/project.pbxproj"]
@@ -33,4 +33,4 @@ alternatives:
 reports:
   junit: [reports/junit/*.xml]
   coverage: {format: lcov, path: reports/coverage/lcov.info}
-verified: true # Swift package on macOS 26 with its own Swift version; no simulator
+verified: true # Swift package on macOS 26; no simulator or phone

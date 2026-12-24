@@ -43,4 +43,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 **App without a package:** use `xcodebuild test -enableCodeCoverage YES` for `unit` too, and `xcresultparser --output-format cobertura --coverage` for coverage, through `qa.yaml`. The scan for vulnerable packages needs `brew install trivy`.
 
-**Tested on GitHub runners:** the Swift package on macOS 26 with the Swift version that comes with it: format, unit tests, JUnit XML and coverage. No simulator or phone was used. `ci.yml` runs only `static` and `unit`.
+**Tested on GitHub runners:** the Swift package on macOS 26 with Xcode 26.6: format, unit tests, JUnit XML and coverage. No simulator or phone was used. `ci.yml` runs only `static` and `unit`.
