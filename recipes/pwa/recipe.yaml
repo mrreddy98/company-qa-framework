@@ -1,0 +1,25 @@
+id: pwa
+name: Installable web app (PWA)
+languages: [html, css, javascript, typescript]
+versions: {supported: ["22", "24"], tested: ["22"]} # Node.js
+app_types: [pwa]
+detect:
+  files:
+    - manifest.webmanifest
+    - public/manifest.webmanifest
+    - src/manifest.webmanifest
+    - sw.js
+    - public/sw.js
+    - public/service-worker.js
+    - src/service-worker.ts
+  contains:
+    package.json: ['"vite-plugin-pwa"', '"workbox-', '"@angular/service-worker"', '"next-pwa"', '"@serwist/']
+priority: 30
+extends: [web-any]
+commands:
+  offline: {tool: Playwright with a local server, run: npm run test:pwa}
+alternatives:
+  offline: [Cypress, WebdriverIO]
+reports:
+  junit: [reports/junit/*.xml]
+verified: true # Chromium only

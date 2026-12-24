@@ -32,8 +32,8 @@ class TestResultRecord:
 class QualityGateThresholds:
     """Release-gate thresholds evaluated against a `RunMetricsSummary`."""
 
-    min_pass_rate: float = 95.0
-    max_flake_rate: float = 2.0
+    min_pass_rate: float = 100.0
+    max_flake_rate: float = 1.0
     max_p0_failures: int = 0
     max_p1_failures: int = 0
 
@@ -95,6 +95,8 @@ class MetricsCollector:
 
         executed = passed + failed + errors
         pass_rate = round((passed / executed * 100.0) if executed else 100.0, 2)
+        if passed < executed:
+            pass_rate = min(pass_rate, 99.99)  # 29,999 of 30,000 must never read as 100%
         flake_rate = round((flaky / total * 100.0) if total else 0.0, 2)
 
         p0_failures = sum(

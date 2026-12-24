@@ -1,0 +1,19 @@
+{
+  "name": "pwa-example",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test:static": "prettier --check . && tsc --noEmit",
+    "test:pwa": "playwright test",
+    "test:security": "npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3"
+  }
+}

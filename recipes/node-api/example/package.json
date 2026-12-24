@@ -1,0 +1,38 @@
+{
+  "name": "node-api-example",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test:static": "prettier --check . && eslint . && tsc --noEmit",
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run tests/unit --reporter=default --reporter=junit --outputFile.junit=reports/junit/unit.xml",
+    "test:integration": "vitest run tests/integration --reporter=default --reporter=junit --outputFile.junit=reports/junit/integration.xml",
+    "test:contract": "vitest run tests/contract --reporter=default --reporter=junit --outputFile.junit=reports/junit/contract.xml",
+    "test:resilience": "vitest run tests/resilience --reporter=default --reporter=junit --outputFile.junit=reports/junit/resilience.xml",
+    "test:performance": "node tests/performance/load.ts",
+    "test:security": "npm audit --audit-level=high"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/autocannon": "^7.12.7",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "ajv": "^8.20.0",
+    "autocannon": "^9.0.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

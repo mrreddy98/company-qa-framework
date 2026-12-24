@@ -1,0 +1,41 @@
+meta {
+  name: Order Not Found
+  type: graphql
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}{{graphqlPath}}
+  body: graphql
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:graphql {
+  query Order($id: ID!) {
+    order(id: $id) {
+      id
+    }
+  }
+}
+
+body:graphql:vars {
+  {
+    "id": "{{missingOrderId}}"
+  }
+}
+
+tests {
+  test("missing order gives null or an error, never a crash", function() {
+    expect(res.getStatus()).to.be.below(500);
+    const order = res.body.data ? res.body.data.order : null;
+    expect(order === null || order === undefined).to.equal(true);
+  });
+
+  test("errors do not leak internals", function() {
+    expect(JSON.stringify(res.body)).to.not.match(/stacktrace|Traceback|SELECT /i);
+  });
+}

@@ -1,0 +1,42 @@
+meta {
+  name: Create Order
+  type: graphql
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}{{graphqlPath}}
+  body: graphql
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:graphql {
+  mutation CreateOrder($input: CreateOrderInput!) {
+    createOrder(input: $input) {
+      id
+      status
+      total
+    }
+  }
+}
+
+body:graphql:vars {
+  {
+    "input": {
+      "amount": "500.00",
+      "promoCode": "FLAT50"
+    }
+  }
+}
+
+tests {
+  test("[P0] FLAT50 applies at exactly 500.00", function() {
+    expect(res.body.errors).to.equal(undefined);
+    expect(res.body.data.createOrder.status).to.equal("NEW");
+    expect(res.body.data.createOrder.total).to.equal("450.00");
+  });
+}

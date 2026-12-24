@@ -1,0 +1,70 @@
+# Copy to .github/workflows/qa.yml in your app and change the two lines marked CHANGE.
+# Other Git hosts: see ci/ in the framework repository. The commands are the same.
+name: QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 1 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      STAGE: ${{ github.event_name == 'pull_request' && 'pr' || github.event_name == 'push' && 'merge' || 'nightly' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the QA framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: YOUR-ORG/company-qa-framework # CHANGE
+          ref: FULL-COMMIT-SHA # CHANGE: a fixed commit, so the rules change only when you decide
+          path: .qa-framework
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          npm ci
+          python -m pip install -r .qa-framework/requirements.txt
+
+      - name: Test
+        run: python .qa-framework/scripts/qa.py run . --env local --stage "$STAGE"
+
+      - name: Quality gate
+        if: ${{ !cancelled() }}
+        run: >
+          python .qa-framework/scripts/qa.py gate --app . --stage "$STAGE" --commit "$GITHUB_SHA"
+          --junit 'reports/junit/*.xml' --coverage lcov:coverage/lcov.info
+          --markdown "$GITHUB_STEP_SUMMARY" --json reports/gate.json
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-reports
+          path: |
+            reports/
+            playwright-report/
+          retention-days: 14

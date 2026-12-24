@@ -6,9 +6,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import httpx
 import yaml
+
+if TYPE_CHECKING:
+    import httpx
 
 ENVIRONMENTS_FILE = Path(__file__).resolve().parents[1] / "rulebook" / "environments.yaml"
 READ_ONLY_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})

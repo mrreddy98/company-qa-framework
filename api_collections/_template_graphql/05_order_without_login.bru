@@ -1,0 +1,32 @@
+meta {
+  name: Order Without Login
+  type: graphql
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}{{graphqlPath}}
+  body: graphql
+  auth: none
+}
+
+body:graphql {
+  query Order($id: ID!) {
+    order(id: $id) {
+      id
+    }
+  }
+}
+
+body:graphql:vars {
+  {
+    "id": "{{missingOrderId}}"
+  }
+}
+
+tests {
+  test("[P0] an anonymous call is refused with an error", function() {
+    const refused = [401, 403].includes(res.getStatus()) || (res.body.errors || []).length > 0;
+    expect(refused).to.equal(true);
+  });
+}
