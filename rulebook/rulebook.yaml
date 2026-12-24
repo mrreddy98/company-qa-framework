@@ -1,0 +1,53 @@
+# The rulebook: WHAT every app must test. Recipes (recipes/<stack>/) say HOW.
+# Levels: required = blocks release | recommended = expected, needs a reason to skip | n/a
+version: 1
+
+departments:
+  functional: Functional QA (manual and exploratory)
+  automation: Test Automation (SDET)
+  performance: Performance Engineering
+  security: Security Testing
+  accessibility: Accessibility and Usability
+  mobile: Mobile and Device Lab
+  data: Test Data and Data Quality
+  release: Release and Quality Governance
+
+app_types:
+  web: Browser application
+  pwa: Installable web app (service worker, manifest, offline)
+  mobile: Native, hybrid or cross-platform phone/tablet app
+  api: Backend service (REST, GraphQL, gRPC, events)
+  desktop: Installed desktop application
+  library: Shared package or SDK
+  data: Pipeline, ML or LLM application
+
+# stage: pr = every pull request, merge = main branch, nightly, release
+# method: auto = recipe must give a command, manual = checklist in manual_qa/, both
+categories:
+  static:        {title: Lint, types and formatting,        department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile, api, desktop, library, data], recommended: []}
+  unit:          {title: Unit tests,                        department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile, api, desktop, library, data], recommended: []}
+  component:     {title: UI component tests,                department: automation,    stage: pr,      method: auto,   required: [web, pwa, mobile], recommended: [desktop]}
+  integration:   {title: Integration tests (DB; queues; services), department: automation, stage: pr,  method: auto,   required: [api, data], recommended: [web, pwa, mobile, desktop, library]}
+  api:           {title: API functional tests,              department: automation,    stage: merge,   method: auto,   required: [api], recommended: [web, pwa, mobile, data]}
+  contract:      {title: API contract tests,                department: automation,    stage: pr,      method: auto,   required: [api], recommended: [web, pwa, mobile]}
+  e2e:           {title: End-to-end user journeys,          department: automation,    stage: merge,   method: auto,   required: [web, pwa, mobile], recommended: [desktop]}
+  visual:        {title: Visual regression,                 department: automation,    stage: nightly, method: auto,   required: [], recommended: [web, pwa, mobile, desktop]}
+  accessibility: {title: Accessibility (WCAG 2.2 AA),       department: accessibility, stage: merge,   method: both,   required: [web, pwa, mobile], recommended: [desktop]}
+  security:      {title: Security (SAST; dependencies; secrets; auth), department: security, stage: pr, method: both,  required: [web, pwa, mobile, api, desktop, library, data], recommended: []}
+  performance:   {title: Load and speed,                    department: performance,   stage: nightly, method: auto,   required: [api], recommended: [web, pwa, mobile, data, desktop]}
+  compatibility: {title: Browser; OS and device coverage,   department: mobile,        stage: nightly, method: both,   required: [web, pwa, mobile], recommended: [desktop, library]}
+  offline:       {title: Offline; install and update,       department: mobile,        stage: merge,   method: both,   required: [pwa], recommended: [mobile]}
+  device:        {title: Interrupts; permissions; battery and network, department: mobile, stage: release, method: manual, required: [mobile], recommended: [pwa]}
+  data_quality:  {title: Data and model quality,            department: data,          stage: nightly, method: auto,   required: [data], recommended: [api]}
+  resilience:    {title: Failure and recovery,              department: performance,   stage: nightly, method: auto,   required: [], recommended: [api, data, mobile, pwa]}
+  exploratory:   {title: Exploratory testing,               department: functional,    stage: release, method: manual, required: [web, pwa, mobile, desktop], recommended: [api, data]}
+  uat:           {title: Business sign-off,                 department: release,       stage: release, method: manual, required: [web, pwa, mobile, desktop], recommended: [api, data]}
+
+# One bar for every language. Recipes may be stricter, never looser.
+gates:
+  min_pass_rate: 95.0
+  max_flake_rate: 2.0
+  max_p0_failures: 0
+  max_p1_failures: 0
+  min_line_coverage: 80.0
+  min_tests: 1          # an empty report is a failure, not a pass
