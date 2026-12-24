@@ -1,0 +1,5 @@
+req_id,app,requirement_summary,priority,manual_case_ids,automated_test_path,defect_issue,coverage_status
+REQ-EXAMPLE-01,examples,Valid standard checkout with no promo,P0,TC-001,examples/test_external_ddt.py,,COVERED (PASS)
+REQ-EXAMPLE-02,examples,FLAT50 valid for orders >= 500.00 (inclusive boundary),P0,TC-004;TC-005,examples/test_inline_ddt.py,,COVERED (PASS)
+REQ-EXAMPLE-03,examples,Decimal ROUND_HALF_UP precision to 2 decimals,P1,TC-012,examples/test_inline_ddt.py,,COVERED (PASS)
+REQ-EXAMPLE-04,examples,Reject SQLi and XSS inputs safely,P0,TC-017;TC-018,examples/test_external_ddt.py,,COVERED (PASS)

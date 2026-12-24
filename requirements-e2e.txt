@@ -1,0 +1,5 @@
+# Optional E2E & non-functional testing dependencies
+-r requirements.txt
+playwright>=1.50,<2
+pytest-playwright>=0.6,<1
+locust>=2.32,<3

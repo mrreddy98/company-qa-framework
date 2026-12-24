@@ -1,0 +1,65 @@
+name: QA Pipeline (Lint + Core + DDT + Security + Allure)
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint with ruff
+        run: ruff check .
+
+      - name: Run core framework self-tests & DDT examples
+        run: pytest -m "core or example" --alluredir=allure-results --junitxml=reports/junit.xml
+
+      - name: Generate styled Excel DDT Audit Workbook
+        run: python scripts/run_ddt_audit.py
+
+      - name: Upload DDT Audit Workbook & JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ddt-audit-reports
+          path: reports/
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results/
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Static security scan (Semgrep)
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: auto
+
+      - name: Dependency & filesystem CVE scan (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          severity: "CRITICAL,HIGH"
+          exit-code: "0"

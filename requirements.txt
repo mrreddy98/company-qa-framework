@@ -1,0 +1,11 @@
+# Core API, DDT, validation, and reporting dependencies
+pytest>=8.3,<10
+pytest-xdist>=3.6,<4
+httpx>=0.28,<1
+pydantic>=2.10,<3
+pydantic-settings>=2.7,<3
+jsonschema>=4.23,<5
+Faker>=35,<38
+openpyxl>=3.1,<4
+allure-pytest>=2.13,<3
+ruff>=0.9,<1
