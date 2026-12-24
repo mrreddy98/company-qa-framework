@@ -47,7 +47,7 @@ jobs:
       TARGET_APP: ${{ inputs.app || 'core-only' }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -120,7 +120,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -168,7 +168,7 @@ jobs:
       APP_WEB__URL: ${{ vars.APP_WEB__URL || '' }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Guard against missing target URL
         id: check_target
