@@ -60,6 +60,12 @@ MANIFESTS = [
     "*.fsproj",
 ]
 
+# Native projects that these recipes generate and test as part of the app itself.
+PLATFORM_FOLDERS = {
+    "flutter": ("android", "ios", "macos", "windows", "linux", "web"),
+    "react-native": ("android", "ios", "macos", "windows"),
+}
+
 
 def list_files(root: Path) -> list[str]:
     """Every file below `root` as a relative POSIX path, without generated folders."""
@@ -75,7 +81,7 @@ def list_files(root: Path) -> list[str]:
     return files
 
 
-def _glob_to_regex(pattern: str) -> str:
+def glob_to_regex(pattern: str) -> str:
     tokens = {"**/": "(?:[^/]+/)*", "**": ".*", "*": "[^/]*", "?": "[^/]"}
     parts = re.split(r"(\*\*/|\*\*|\*|\?)", pattern)
     return "".join(tokens.get(part) or re.escape(part) for part in parts)
@@ -88,7 +94,7 @@ def roots_for(pattern: str, files: Iterable[str]) -> dict[str, list[str]]:
     starting with "**" says nothing about where the app starts, so it means the scan root.
     """
     prefix = "" if pattern.startswith("**") else r"(?:(?P<root>.+?)/)?"
-    regex = re.compile(prefix + _glob_to_regex(pattern))
+    regex = re.compile(prefix + glob_to_regex(pattern))
     found: dict[str, list[str]] = {}
     for file in files:
         if match := regex.fullmatch(file):
@@ -96,9 +102,23 @@ def roots_for(pattern: str, files: Iterable[str]) -> dict[str, list[str]]:
     return found
 
 
-def _read_text(path: Path) -> str:
+def read_text(path: Path) -> str:
     with path.open("rb") as handle:
         return handle.read(MAX_TEXT_BYTES).decode("utf-8", errors="replace")
+
+
+def is_below(folder: str, parent: str) -> bool:
+    return folder != parent and (parent == "." or folder.startswith(f"{parent}/"))
+
+
+def platform_folders(detected: dict[str, list[Recipe]]) -> list[str]:
+    """Folders such as android/ and ios/ that belong to a Flutter or React Native app."""
+    return [
+        name if folder == "." else f"{folder}/{name}"
+        for folder, matched in detected.items()
+        for recipe in matched
+        for name in PLATFORM_FOLDERS.get(recipe.id, ())
+    ]
 
 
 def detect(root: Path, files: list[str], recipes: dict[str, Recipe]) -> dict[str, list[Recipe]]:
@@ -110,7 +130,7 @@ def detect(root: Path, files: list[str], recipes: dict[str, Recipe]) -> dict[str
                 matches.setdefault(folder, set()).add(recipe.id)
         for pattern, needles in recipe.detect.contains.items():
             for folder, hits in roots_for(pattern, files).items():
-                if any(needle in _read_text(root / hit) for hit in hits for needle in needles):
+                if any(needle in read_text(root / hit) for hit in hits for needle in needles):
                     matches.setdefault(folder, set()).add(recipe.id)
     return {
         folder: sorted((recipes[i] for i in ids), key=lambda r: (-r.priority, r.id))

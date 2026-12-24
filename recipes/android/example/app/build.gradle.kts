@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    jacoco
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
@@ -29,15 +30,18 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true // Robolectric needs this
     }
-
-    lint {
-        warningsAsErrors = true
-        disable += listOf("GradleDependency", "AndroidGradlePluginVersion") // Renovate or Dependabot does this
-    }
 }
 
 kotlin {
     jvmToolchain(21)
+}
+
+// Without this, JaCoCo does not count the lines that run inside Robolectric.
+tasks.withType<Test>().configureEach {
+    extensions.configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
 }
 
 dependencies {

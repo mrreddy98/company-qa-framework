@@ -80,7 +80,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: >
           python .qa-framework/scripts/qa.py gate --app . --stage "$STAGE" --commit "$GITHUB_SHA"
-          --junit 'target/*-reports/*.xml' --coverage jacoco:target/site/jacoco/jacoco.xml
+          --junit 'target/*-reports/TEST-*.xml' 'reports/junit/*.xml' --coverage jacoco:target/site/jacoco/jacoco.xml
           --markdown "$GITHUB_STEP_SUMMARY" --json reports/gate.json
 
       - name: Keep the reports

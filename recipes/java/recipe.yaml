@@ -21,6 +21,6 @@ alternatives:
   api: [REST Assured]
   security: [OWASP Dependency-Check]
 reports:
-  junit: ["target/*-reports/*.xml"]
+  junit: ["target/*-reports/TEST-*.xml"]
   coverage: {format: jacoco, path: target/site/jacoco/jacoco.xml}
 verified: false # Maven Central could not be reached, so nothing here was run

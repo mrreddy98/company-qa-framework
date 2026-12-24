@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
@@ -18,7 +19,15 @@ from core.polyglot.contracts import (
     load_app_config,
     resolve_extends,
 )
-from core.polyglot.detect import MANIFESTS, detect, list_files, roots_for
+from core.polyglot.detect import (
+    MANIFESTS,
+    detect,
+    is_below,
+    list_files,
+    platform_folders,
+    roots_for,
+)
+from core.polyglot.workspaces import PROJECT_FILES, Builds, find_builds
 
 STAGES = ("pr", "merge", "nightly", "release")
 STAGE_TITLES = {
@@ -29,10 +38,6 @@ STAGE_TITLES = {
 }
 
 
-def _is_below(folder: str, parent: str) -> bool:
-    return folder != parent and (parent == "." or folder.startswith(f"{parent}/"))
-
-
 @dataclass
 class Component:
     """One stack in one folder. A monorepo has several."""
@@ -41,7 +46,8 @@ class Component:
     recipes: list[Recipe]  # resolved: matches by priority, then what they extend
     app_types: tuple[str, ...]
     config: AppConfig | None = None
-    also_in: list[str] = field(default_factory=list)
+    also_in: list[str] = field(default_factory=list)  # separate projects: run there as well
+    modules: list[str] = field(default_factory=list)  # parts of this build: covered by its run
 
 
 def _resolve_all(matched: list[Recipe], recipes: dict[str, Recipe]) -> list[Recipe]:
@@ -82,12 +88,67 @@ def _fallback(app_types: tuple[str, ...], recipes: dict[str, Recipe]) -> list[Re
     return list(chosen.values())
 
 
+def _build_of(folder: str, recipe: Recipe, builds: Builds) -> tuple[str, str] | None:
+    """Return the build tool and folder of the build that `recipe` belongs to in `folder`."""
+    names = {PurePosixPath(p).name for p in (*recipe.detect.files, *recipe.detect.contains)}
+    for tool, modules in builds.items():
+        if folder in modules and names & set(PROJECT_FILES[tool]):
+            return tool, modules[folder]
+    return None
+
+
+def _merge_modules(
+    detected: dict[str, list[Recipe]],
+    builds: Builds,
+    configured: Iterable[str],
+    recipes: dict[str, Recipe],
+) -> tuple[dict[str, list[Recipe]], dict[str, list[Recipe]], dict[tuple[str, str], set[str]]]:
+    """Move modules to their build, because one command at the top tests all of them.
+
+    Returns the stacks per folder, extra stacks that exist only inside a build whose own folder
+    has another stack, and the modules per build folder and recipe. A module with its own
+    qa.yaml stays on its own.
+    """
+    stacks = {folder: list(matched) for folder, matched in detected.items()}
+    extra: dict[str, list[Recipe]] = {}
+    modules: dict[tuple[str, str], set[str]] = {}
+    for folder, matched in detected.items():
+        if folder in configured:
+            continue
+        for recipe in matched:
+            build = _build_of(folder, recipe, builds)
+            if build is None:
+                continue
+            tool, top = build
+            at_top = {r.id for r in _resolve_all(detected.get(top, []), recipes)}
+            if tool == "npm":
+                # npm runs only the scripts of the top package.json, so the top must have
+                # the same stacks. Otherwise the package keeps its own run.
+                if not {r.id for r in _resolve_all(matched, recipes)} <= at_top:
+                    continue
+                stacks.pop(folder, None)
+                for other in matched:
+                    modules.setdefault((top, other.id), set()).add(folder)
+                break
+            stacks[folder].remove(recipe)
+            if not stacks[folder]:
+                del stacks[folder]
+            if recipe.id not in at_top:
+                target = extra if top in detected else stacks
+                if recipe not in target.setdefault(top, []):
+                    target[top].append(recipe)
+                    target[top].sort(key=lambda r: (-r.priority, r.id))
+            modules.setdefault((top, recipe.id), set()).add(folder)
+    return stacks, extra, modules
+
+
 def find_components(
     root: Path,
     files: list[str],
     rulebook: Rulebook,
     recipes: dict[str, Recipe],
     notes: list[str],
+    builds: Builds,
     app_type: str | None = None,
 ) -> list[Component]:
     configs = {
@@ -96,21 +157,35 @@ def find_components(
         if PurePosixPath(f).name == APP_CONFIG_NAME
     }
     detected = detect(root, files, recipes)
+    native = platform_folders(detected)
+    detected = {
+        folder: matched
+        for folder, matched in detected.items()
+        if folder in configs or not any(folder == n or is_below(folder, n) for n in native)
+    }
+    detected, extra, modules = _merge_modules(detected, builds, configs, recipes)
     pinned = [folder for folder, config in configs.items() if config.recipes]
     components: list[Component] = []
 
     for folder in sorted({*detected, *configs}, key=lambda f: PurePosixPath(f).parts):
         config = configs.get(folder)
         matched = detected.get(folder, [])
-        if config is None and any(_is_below(folder, p) for p in pinned):
+        if config is None and any(is_below(folder, p) for p in pinned):
             continue
         if config and config.recipes:
             groups = [[recipes[i] for i in config.recipes]]
             notes.append(f"{folder}: recipes set by qa.yaml, so stacks were not detected below it.")
         else:
             groups = _split_by_language(matched)
+        beside = _split_by_language(extra.get(folder, []))
+        if config and beside:
+            names = ", ".join(r.id for g in beside for r in g)
+            notes.append(
+                f"{folder}: modules also use {names}; the commands in qa.yaml must test them."
+            )
+            beside = []
         if config and not groups:
-            if any(_is_below(other, folder) for other in detected):
+            if any(is_below(other, folder) for other in detected):
                 raise ContractError(
                     f"{root / folder / APP_CONFIG_NAME}: no stack found in this folder. "
                     "Put a qa.yaml next to each stack, or list `recipes`"
@@ -122,8 +197,10 @@ def find_components(
                 f"{root / folder / APP_CONFIG_NAME}: this folder holds separate stacks ({names}). "
                 "List the `recipes` this file applies to"
             )
-        for group in groups:
+        for group in groups + beside:
             types = (tuple(config.app_type) if config else ()) or _default_types(group)
+            if group in beside and all("library" in r.app_types for r in group):
+                types = ("library",)  # a shared module inside an app, not an app of its own
             if not group:
                 types = types or (app_type or "web",)
                 notes.append(f"{folder}: stack not recognised, using black-box testing.")
@@ -135,7 +212,7 @@ def find_components(
                     c
                     for c in components
                     if config is None
-                    and _is_below(folder, c.path)
+                    and is_below(folder, c.path)
                     and ids <= {r.id for r in c.recipes}
                 ),
                 None,
@@ -145,7 +222,8 @@ def find_components(
                 if any(folder in roots_for(m, files) for m in MANIFESTS):
                     parent.also_in.append(folder)
             else:
-                components.append(Component(folder, resolved, types, config))
+                own_modules = sorted({m for i in ids for m in modules.get((folder, i), ())})
+                components.append(Component(folder, resolved, types, config, modules=own_modules))
 
     if not components:
         types = (app_type or "web",)
@@ -160,20 +238,29 @@ def find_components(
     return components
 
 
-def _uncovered_manifests(files: list[str], components: list[Component]) -> list[str]:
+def _uncovered_manifests(
+    files: list[str], components: list[Component], builds: Builds
+) -> list[str]:
     """Projects no recipe recognised. Listed, because silence would look like coverage."""
     covered = {folder for c in components for folder in (c.path, *c.also_in)}
     pinned = [c.path for c in components if c.config and c.config.recipes]
+    native = platform_folders({c.path: c.recipes for c in components})
+    native += platform_folders({f: c.recipes for c in components for f in c.also_in})
+    in_covered_build = {
+        module for modules in builds.values() for module, top in modules.items() if top in covered
+    }
     missed = []
     for pattern in MANIFESTS:
         for folder, hits in roots_for(pattern, files).items():
             is_module = any(
-                _is_below(folder, parent) and parent in covered
+                is_below(folder, parent) and parent in covered
                 for parent in roots_for(pattern, files)
             )
-            is_workspace_root = any(_is_below(c, folder) for c in covered)
-            is_pinned = any(_is_below(folder, p) for p in pinned)
-            if not (folder in covered or is_module or is_workspace_root or is_pinned):
+            is_workspace_root = any(is_below(c, folder) for c in covered)
+            is_pinned = any(is_below(folder, p) for p in pinned)
+            is_native = any(folder == n or is_below(folder, n) for n in native)
+            is_module = is_module or folder in in_covered_build
+            if not (folder in covered or is_module or is_workspace_root or is_pinned or is_native):
                 missed += hits
     return sorted(missed)
 
@@ -199,11 +286,12 @@ class PlanItem:
 class ComponentPlan:
     path: str
     also_in: list[str]
+    modules: list[str]
     app_types: list[str]
     recipes: list[dict[str, Any]]
     items: list[PlanItem]
     junit: list[str]
-    coverage: str | None
+    coverage: list[str]
     # environment -> category -> command, where the app's qa.yaml differs from the default
     environments: dict[str, dict[str, dict[str, str]]]
 
@@ -330,6 +418,13 @@ def _plan_item(
     return item
 
 
+def _in_modules(path: str, modules: list[str]) -> str:
+    """Maven and Gradle write reports into each module, so look for them in all of them."""
+    for module in modules:
+        path = path.removeprefix(f"{module}/")
+    return f"**/{path}" if modules and path.startswith(("target/", "build/")) else path
+
+
 def _plan_component(
     component: Component,
     rulebook: Rulebook,
@@ -344,16 +439,18 @@ def _plan_component(
     ]
     reports = [r.reports for r in component.recipes]
     own = component.config.reports if component.config else None
-    junit = [path for report in reports for path in report.junit]
-    if own and own.junit:
-        junit = own.junit
-    coverage = next((r.coverage for r in reports if r.coverage), None)
+    junit = own.junit if own and own.junit else None
+    if junit is None:
+        junit = [_in_modules(p, component.modules) for report in reports for p in report.junit]
+    found = next((r.coverage for r in reports if r.coverage), None)
+    coverage = f"{found.format}:{{}}{_in_modules(found.path, component.modules)}" if found else None
     if own and own.coverage:
-        coverage = own.coverage
-    prefix = "" if component.path == "." else f"{component.path}/"
+        coverage = f"{own.coverage.format}:{{}}{own.coverage.path}"
+    prefixes = ["" if f == "." else f"{f}/" for f in (component.path, *component.also_in)]
     return ComponentPlan(
         path=component.path,
         also_in=component.also_in,
+        modules=component.modules,
         app_types=list(component.app_types),
         recipes=[
             {
@@ -367,8 +464,8 @@ def _plan_component(
             for r in component.recipes
         ],
         items=items,
-        junit=[f"{prefix}{path}" for path in dict.fromkeys(junit)],
-        coverage=f"{coverage.format}:{prefix}{coverage.path}" if coverage else None,
+        junit=[f"{prefix}{path}" for prefix in prefixes for path in dict.fromkeys(junit)],
+        coverage=[coverage.replace("{}", prefix, 1) for prefix in prefixes] if coverage else [],
         environments={
             name: {key: command.model_dump() for key, command in override.commands.items()}
             for name, override in (component.config or AppConfig()).environments.items()
@@ -391,14 +488,15 @@ def build_plan(
         raise ContractError(f"unknown app type {app_type!r}; known: {sorted(rulebook.app_types)}")
     files = list_files(root)
     notes: list[str] = []
-    components = find_components(root, files, rulebook, recipes, notes, app_type)
+    builds = find_builds(root, files)
+    components = find_components(root, files, rulebook, recipes, notes, builds, app_type)
     day = today or date.today()
     return Plan(
         app=root.resolve().name,
         components=[_plan_component(c, rulebook, recipes, manual_dir, day) for c in components],
         gates=rulebook.gates.model_dump(),
         notes=notes,
-        uncovered=_uncovered_manifests(files, components),
+        uncovered=_uncovered_manifests(files, components, builds),
     )
 
 
@@ -429,7 +527,10 @@ def _component_markdown(component: ComponentPlan) -> list[str]:
         )
     if component.also_in:
         folders = ", ".join(f"`{f}/`" for f in component.also_in)
-        lines.append(f"- The same plan applies to: {folders}")
+        lines.append(f"- The same plan applies to: {folders}. Its commands run in each of them.")
+    if component.modules:
+        folders = ", ".join(f"`{f}/`" for f in component.modules)
+        lines.append(f"- One build: its commands run once here and must also test {folders}.")
 
     gaps = component.with_status("gap", "partial")
     lines += ["", "### GAPS", ""]
@@ -464,7 +565,7 @@ def _component_markdown(component: ComponentPlan) -> list[str]:
 
 def _gate_command(plan: Plan) -> str:
     junit = " ".join(f"'{p}'" for c in plan.components for p in c.junit)
-    coverage = [c.coverage for c in plan.components if c.coverage]
+    coverage = [spec for c in plan.components for spec in c.coverage]
     tail = (
         " ".join(f"--coverage '{c}'" for c in dict.fromkeys(coverage))
         if coverage

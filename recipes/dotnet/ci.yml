@@ -78,7 +78,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: >
           python .qa-framework/scripts/qa.py gate --app . --stage "$STAGE" --commit "$GITHUB_SHA"
-          --junit 'reports/unit.xml' --coverage 'cobertura:reports/coverage.cobertura*.xml'
+          --junit 'reports/unit.xml' 'reports/junit/*.xml' --coverage 'cobertura:reports/coverage.cobertura*.xml'
           --markdown "$GITHUB_STEP_SUMMARY" --json reports/gate.json
 
       - name: Keep the reports

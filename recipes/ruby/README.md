@@ -4,7 +4,7 @@ For Rails, Sinatra or plain Ruby. **Developers own these tests**; an SDET helps.
 
 ## Set up
 
-Copy the `:test` and `:development` groups from `example/Gemfile`, `.rspec`, and the SimpleCov lines at the top of `spec/spec_helper.rb`. Run `bundle install`, commit `Gemfile.lock`, and add `reports/` to `.gitignore`.
+Copy the `:test` and `:development` groups from `example/Gemfile`, `.rspec`, `.rubocop.yml`, and the SimpleCov lines at the top of `spec/spec_helper.rb`. Run `bundle install`, commit `Gemfile.lock`, and add `reports/` to `.gitignore`.
 
 | Test | Where |
 | :--- | :--- |

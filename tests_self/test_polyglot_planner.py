@@ -129,7 +129,7 @@ def test_a_recipe_wins_over_what_it_extends(plan_for: Any) -> None:
     assert item(component, "e2e").source == "web-any"
     assert item(component, "unit").alternatives == ["Jest"]
     assert component.junit == ["reports/*.xml", "e2e/*.xml"]
-    assert component.coverage == "lcov:lcov.info"
+    assert component.coverage == ["lcov:lcov.info"]
 
 
 def test_a_pwa_front_end_gets_both_recipes(plan_for: Any) -> None:
@@ -145,7 +145,7 @@ def test_a_monorepo_lists_every_stack_and_prefixes_report_paths(plan_for: Any) -
         ("services/shop", ["api"]),
         ("web", ["web"]),
     ]
-    assert plan.components[0].coverage == "lcov:services/shop/lcov.info"
+    assert plan.components[0].coverage == ["lcov:services/shop/lcov.info"]
     assert "'web/reports/*.xml'" in to_markdown(plan)
 
 
@@ -284,7 +284,7 @@ def test_an_app_can_replace_tools_reports_and_waive_visibly(plan_for: Any) -> No
     assert (item(component, "unit").tool, item(component, "unit").source) == ("Jest", "qa.yaml")
     assert item(component, "e2e").level == "added by qa.yaml"
     assert component.junit == ["out/j.xml"]
-    assert component.coverage == "jacoco:out/c.xml"
+    assert component.coverage == ["jacoco:out/c.xml"]
     assert item(component, "static").status == "waived"
     assert item(component, "api").note == "waiver expired on 2026-05-31"
     assert item(component, "contract").note == "waiver is missing approved_by, expires"
