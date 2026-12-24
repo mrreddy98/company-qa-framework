@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "test_id": "TPL-JSON-001",
+      "category": "Positive",
+      "priority": "P0",
+      "description": "Valid nested resource creation payload",
+      "payload": {
+        "name": "Standard Plan",
+        "amount": 199.95,
+        "active": true,
+        "metadata": {
+          "tier": "enterprise",
+          "tags": ["qa", "template"],
+          "notes": null
+        }
+      },
+      "expected_status": 201,
+      "expected_error": null
+    },
+    {
+      "test_id": "TPL-JSON-002",
+      "category": "Negative",
+      "priority": "P1",
+      "description": "Missing required name rejected with validation error",
+      "payload": {
+        "name": "",
+        "amount": 10.0,
+        "active": false,
+        "metadata": {
+          "tier": "starter",
+          "tags": [],
+          "notes": "empty name check"
+        }
+      },
+      "expected_status": 422,
+      "expected_error": "name"
+    }
+  ]
+}

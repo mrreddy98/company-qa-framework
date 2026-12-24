@@ -1,0 +1,44 @@
+# Enterprise Code Ownership Map
+# Replace placeholder @company/* teams with real GitHub org teams before enabling
+# "Require review from Code Owners" in branch protection rules.
+
+# Default fallback owner
+*                                       @company/qa-leads @company/platform-arch
+
+# Shared framework core, fixtures, offline self-tests & reference examples
+/core/                                  @company/sdet-core @company/qa-leads
+/fixtures/                              @company/sdet-core
+/tests_self/                            @company/sdet-core
+/examples/                              @company/sdet-core
+/conftest.py                            @company/sdet-core
+/pyproject.toml                         @company/sdet-core @company/platform-arch
+/pytest.ini                             @company/sdet-core @company/qa-leads
+/requirements.txt                       @company/sdet-core @company/security
+/requirements-e2e.txt                   @company/sdet-core @company/security
+
+# Application template & onboarding conventions
+/apps/_template/                        @company/qa-leads @company/sdet-core
+/api_collections/_template/             @company/qa-leads
+
+# Architecture, ADRs, Onboarding & Governance docs
+/docs/architecture/                     @company/platform-arch
+/docs/adr/                              @company/platform-arch @company/qa-leads
+/docs/onboarding/                       @company/qa-leads @company/platform-arch
+/docs/qa_strategy/                      @company/qa-leads
+/manual_qa/                             @company/qa-leads
+
+# CI/CD workflows, scripts & repository governance
+/.github/workflows/                     @company/platform-arch @company/security
+/.github/CODEOWNERS                     @company/platform-arch @company/security
+/.github/dependabot.yml                 @company/platform-arch @company/security
+/.pre-commit-config.yaml                @company/platform-arch @company/security
+/scripts/                               @company/platform-arch @company/sdet-core
+/Makefile                               @company/platform-arch
+
+# Non-functional testing & security policies
+/non_functional/security/               @company/security
+/non_functional/load/                   @company/platform-arch @company/qa-leads
+/non_functional/accessibility/          @company/qa-leads @company/platform-arch
+
+# Secret template hygiene
+/.env.example                           @company/security @company/qa-leads

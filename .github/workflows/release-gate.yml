@@ -1,0 +1,146 @@
+name: Release Verification Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Release version tag (semver, e.g., v1.2.0)"
+        required: true
+        type: string
+      target_app:
+        description: "Target app under apps/ (or 'core-only')"
+        required: false
+        default: "core-only"
+        type: string
+      signoff_owner:
+        description: "QA Lead / Release Owner approving Go/No-Go review"
+        required: false
+        default: "@company/qa-leads"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gate-${{ inputs.version_tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate-release:
+    name: Release Gate (${{ inputs.version_tag }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate semantic version tag format
+        env:
+          VERSION_TAG: ${{ inputs.version_tag }}
+        run: |
+          if ! echo "$VERSION_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Invalid version tag '$VERSION_TAG'. Expected semver format like v1.2.0 or v1.2.0-rc.1."
+            exit 1
+          fi
+          echo "Release tag format verified: $VERSION_TAG"
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Gate 1 — Lint & Format
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Gate 2 — Core Self-Tests & Reference Examples
+        run: |
+          mkdir -p reports/release allure-results
+          pytest -m "core or example" \
+            --alluredir=allure-results \
+            --junitxml=reports/release/junit-core.xml
+
+      - name: Gate 3 — Styled Excel DDT Audit Workbook
+        run: python scripts/run_ddt_audit.py
+
+      - name: Gate 4 — Optional Target App Verification
+        env:
+          TARGET_APP: ${{ inputs.target_app }}
+          APP_API__URL: ${{ vars.APP_API__URL || '' }}
+        run: |
+          if [ "$TARGET_APP" = "core-only" ]; then
+            echo "Release scoped to core-only framework verification."
+            exit 0
+          fi
+          if [ -z "$APP_API__URL" ]; then
+            echo "::warning::APP_API__URL not configured — record manual staging evidence in Go/No-Go checklist."
+            exit 0
+          fi
+          if [ -d "apps/$TARGET_APP" ]; then
+            pytest "apps/$TARGET_APP" -m "smoke and not flaky" \
+              --alluredir=allure-results \
+              --junitxml="reports/release/junit-${TARGET_APP}-smoke.xml"
+          else
+            echo "::error::App directory apps/$TARGET_APP does not exist."
+            exit 1
+          fi
+
+      - name: Gate 5 — Check quarantined @flaky count
+        run: |
+          FLAKY_COUNT=$(pytest --collect-only -q -m flaky 2>/dev/null | grep -c "::" || true)
+          echo "Quarantined @flaky test count: $FLAKY_COUNT"
+          echo "FLAKY_COUNT=$FLAKY_COUNT" >> "$GITHUB_ENV"
+
+      - name: Gate 6 — Generate Release CycloneDX SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          format: "cyclonedx"
+          output: "reports/release/sbom.cdx.json"
+          skip-dirs: ".venv,reports,allure-results"
+          exit-code: "0"
+
+      - name: Publish Go/No-Go Checklist Summary
+        if: always()
+        env:
+          VERSION_TAG: ${{ inputs.version_tag }}
+          TARGET_APP: ${{ inputs.target_app }}
+          SIGNOFF_OWNER: ${{ inputs.signoff_owner }}
+        run: |
+          {
+            echo "## Release Verification Gate — \`${VERSION_TAG}\`"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| Target Scope | \`${TARGET_APP}\` |"
+            echo "| Commit SHA | \`${GITHUB_SHA}\` |"
+            echo "| Quarantined \`@flaky\` Count | \`${FLAKY_COUNT:-0}\` |"
+            echo "| Release Sign-off Owner | ${SIGNOFF_OWNER} |"
+            echo ""
+            echo "### Go / No-Go Checklist (Required Before Production Tag/Deploy)"
+            echo "- [ ] Zero open P0/P1 defects in target release scope."
+            echo "- [ ] Zero unresolved Critical/High findings in Trivy / Semgrep / Secret scan."
+            echo "- [ ] Quarantined \`@flaky\` items reviewed (none blocking P0/P1 without written waiver)."
+            echo "- [ ] DDT Audit Workbook (\`reports/ddt/test_results.xlsx\`) reviewed & archived."
+            echo "- [ ] CycloneDX SBOM (\`reports/release/sbom.cdx.json\`) archived."
+            echo "- [ ] Performance / load baseline & rollback plan verified for target service."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Release Evidence Bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ inputs.version_tag }}
+          path: |
+            reports/
+            allure-results/
+          retention-days: 90

@@ -1,0 +1,222 @@
+name: Nightly Regression
+
+on:
+  schedule:
+    # Daily at 02:00 UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Application folder under apps/ to run (or 'all' / 'core-only')"
+        required: false
+        default: "core-only"
+        type: string
+      run_e2e:
+        description: "Run optional Playwright E2E lane (requires live APP_WEB__URL)"
+        required: false
+        default: false
+        type: boolean
+      qa_env:
+        description: "Target QA_ENV label"
+        required: false
+        default: "staging"
+        type: choice
+        options:
+          - dev
+          - staging
+          - preprod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  nightly-matrix:
+    name: Regression (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    env:
+      QA_ENV: ${{ inputs.qa_env || 'staging' }}
+      TARGET_APP: ${{ inputs.app || 'core-only' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run core self-tests & DDT examples
+        run: |
+          mkdir -p reports allure-results
+          pytest -m "core or example" \
+            --alluredir=allure-results \
+            --junitxml=reports/junit-core-py${{ matrix.python-version }}.xml
+
+      - name: Run target app API & DDT suite (gracefully skipped if unconfigured)
+        env:
+          APP_API__URL: ${{ vars.APP_API__URL || '' }}
+        run: |
+          if [ "$TARGET_APP" = "core-only" ]; then
+            echo "Target app is 'core-only'; skipping live app API/DDT suite."
+            exit 0
+          fi
+          if [ -z "$APP_API__URL" ]; then
+            echo "::notice::APP_API__URL repository variable is not set; skipping live app execution cleanly."
+            exit 0
+          fi
+          if [ "$TARGET_APP" = "all" ]; then
+            pytest apps -m "(api or ddt) and not flaky" -n auto \
+              --alluredir=allure-results \
+              --junitxml=reports/junit-apps-py${{ matrix.python-version }}.xml
+          elif [ -d "apps/$TARGET_APP" ]; then
+            pytest "apps/$TARGET_APP" -m "(api or ddt) and not flaky" -n auto \
+              --alluredir=allure-results \
+              --junitxml="reports/junit-${TARGET_APP}-py${{ matrix.python-version }}.xml"
+          else
+            echo "::warning::Directory apps/$TARGET_APP not found; skipping."
+          fi
+
+      - name: Write Allure environment metadata
+        if: always()
+        run: |
+          mkdir -p allure-results
+          {
+            echo "QA_ENV=${QA_ENV}"
+            echo "TARGET_APP=${TARGET_APP}"
+            echo "PYTHON_VERSION=${{ matrix.python-version }}"
+            echo "GITHUB_SHA=${GITHUB_SHA}"
+          } > allure-results/environment.properties
+
+      - name: Upload nightly Allure results & JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-results-py${{ matrix.python-version }}
+          path: |
+            allure-results/
+            reports/
+          retention-days: 30
+
+  quarantined-flaky:
+    name: Quarantined @flaky Lane (Non-Blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run quarantined @flaky tests (5-day SLA tracking)
+        run: |
+          mkdir -p reports allure-results-flaky
+          COLLECTED=$(pytest --collect-only -q -m flaky 2>/dev/null | grep -c "::" || true)
+          if [ "$COLLECTED" -eq 0 ]; then
+            echo "Zero tests currently quarantined with @pytest.mark.flaky."
+            exit 0
+          fi
+          echo "Running $COLLECTED quarantined @flaky test(s)..."
+          pytest -m flaky \
+            --alluredir=allure-results-flaky \
+            --junitxml=reports/junit-flaky.xml
+
+      - name: Upload flaky quarantine diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flaky-quarantine-results
+          path: |
+            reports/
+            allure-results-flaky/
+          retention-days: 30
+
+  optional-playwright-e2e:
+    name: Optional Playwright E2E
+    runs-on: ubuntu-latest
+    if: ${{ inputs.run_e2e == true }}
+    timeout-minutes: 30
+    env:
+      QA_ENV: ${{ inputs.qa_env || 'staging' }}
+      TARGET_APP: ${{ inputs.app || 'core-only' }}
+      APP_WEB__URL: ${{ vars.APP_WEB__URL || '' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Guard against missing target URL
+        id: check_target
+        run: |
+          if [ -z "$APP_WEB__URL" ]; then
+            echo "::notice::APP_WEB__URL not configured; skipping Playwright E2E cleanly."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python 3.12
+        if: steps.check_target.outputs.enabled == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-e2e.txt
+
+      - name: Install E2E dependencies & Chromium
+        if: steps.check_target.outputs.enabled == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-e2e.txt
+          playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        if: steps.check_target.outputs.enabled == 'true'
+        run: |
+          mkdir -p reports allure-results-e2e
+          if [ "$TARGET_APP" = "all" ] || [ "$TARGET_APP" = "core-only" ]; then
+            pytest apps -m "e2e and not flaky" \
+              --alluredir=allure-results-e2e \
+              --junitxml=reports/junit-e2e.xml
+          elif [ -d "apps/$TARGET_APP" ]; then
+            pytest "apps/$TARGET_APP" -m "e2e and not flaky" \
+              --alluredir=allure-results-e2e \
+              --junitxml="reports/junit-e2e-${TARGET_APP}.xml"
+          else
+            echo "::warning::Directory apps/$TARGET_APP not found; skipping."
+          fi
+
+      - name: Upload Playwright traces, screenshots & Allure results
+        if: always() && steps.check_target.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            reports/
+            allure-results-e2e/
+          retention-days: 14

@@ -1,0 +1,77 @@
+rules:
+  - id: qa-no-hardcoded-secrets
+    languages: [python, javascript, typescript]
+    severity: ERROR
+    message: >
+      Possible hardcoded secret or credential detected. Inject credentials via
+      environment variables / FrameworkSettings / GitHub Secrets (see ADR-005).
+    pattern-either:
+      - patterns:
+          - pattern: $VAR = "..."
+          - metavariable-regex:
+              metavariable: $VAR
+              regex: (?i).*(password|passwd|api_key|apikey|secret_key|access_token|auth_token|bearer_token|private_key).*
+      - patterns:
+          - pattern: '"$KEY": "..."'
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: (?i)^(password|passwd|api_key|apikey|secret_key|access_token|auth_token|bearer_token|private_key)$
+    paths:
+      exclude:
+        - "**/.env.example"
+        - "**/tests_self/**"
+        - "**/examples/**"
+        - "**/docs/**"
+        - "**/*.md"
+
+  - id: qa-no-time-sleep-in-tests
+    languages: [python]
+    severity: WARNING
+    message: >
+      Avoid blind time.sleep() inside tests and Page Objects. Use Playwright
+      auto-waiting expect(...), BasePage.wait_for_api_response(), or deterministic
+      polling with an explicit timeout (see ADR-003).
+    pattern: time.sleep(...)
+    paths:
+      include:
+        - "**/apps/**/tests/**"
+        - "**/apps/**/pages/**"
+        - "**/tests_self/**"
+      exclude:
+        - "**/core/http/retry.py"
+
+  - id: qa-no-ssl-verify-disabled
+    languages: [python]
+    severity: ERROR
+    message: >
+      SSL/TLS certificate verification is disabled (verify=False). Strict TLS
+      validation is mandatory outside QA_ENV=local (see ENVIRONMENTS_AND_SECRETS.md).
+    pattern-either:
+      - pattern: httpx.Client(..., verify=False, ...)
+      - pattern: httpx.AsyncClient(..., verify=False, ...)
+      - pattern: httpx.get(..., verify=False, ...)
+      - pattern: httpx.post(..., verify=False, ...)
+      - pattern: httpx.put(..., verify=False, ...)
+      - pattern: httpx.patch(..., verify=False, ...)
+      - pattern: httpx.delete(..., verify=False, ...)
+      - pattern: requests.$METHOD(..., verify=False, ...)
+
+  - id: qa-no-raw-sql-fstring
+    languages: [python]
+    severity: ERROR
+    message: >
+      Possible SQL injection pattern using f-string interpolation in SQL execute().
+      Use parameterized queries instead of string formatting.
+    pattern-either:
+      - pattern: $CUR.execute(f"...")
+      - pattern: $CUR.executemany(f"...")
+
+  - id: qa-no-eval-or-exec
+    languages: [python]
+    severity: ERROR
+    message: >
+      Avoid eval() or exec() due to arbitrary code execution risk. Use safe
+      parsers such as json.loads(), ast.literal_eval(), or Pydantic models.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)

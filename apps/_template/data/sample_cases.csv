@@ -1,0 +1,6 @@
+test_id,req_id,category,technique,priority,description,username,email,age,order_amount,promo_code,expected_status,expected_total,expected_error,actual_status,actual_total,actual_error,result,diff_notes,executed_at,duration_ms
+TPL-001,REQ-TPL-01,Positive,Equivalence Partitioning,P0,Create valid standard resource,alex_qa,alex.qa@example.com,30,100.00,,SUCCESS,100.00,,,,,,
+TPL-002,REQ-TPL-01,Positive,Boundary Value Analysis,P0,Minimum valid boundary amount,sam_qa,sam.qa@example.com,18,0.01,,SUCCESS,0.01,,,,,,
+TPL-003,REQ-TPL-02,Negative,Boundary Value Analysis,P1,Negative amount rejected,sam_qa,sam.qa@example.com,18,-1.00,,ERROR,,Amount must be non-negative,,,,,
+TPL-004,REQ-TPL-03,Negative,Invalid Format,P1,Malformed email address rejected,pat_qa,not-an-email,27,50.00,,ERROR,,Invalid email format,,,,,
+TPL-005,REQ-TPL-04,Security,Injection Testing,P0,SQL injection string rejected safely,sec_qa,sec.qa@example.com,29,50.00,' OR '1'='1,ERROR,,Invalid input,,,,,

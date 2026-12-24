@@ -1,0 +1,26 @@
+# Gitleaks configuration extending built-in secret detection rules.
+# Local scan:
+#   gitleaks detect --config=non_functional/security/.gitleaks.toml --source=. --redact
+
+title = "company-qa-framework secret scanning policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow documented placeholder templates and synthetic offline test fixtures"
+paths = [
+  '''^\.env\.example$''',
+  '''^reports/''',
+  '''^allure-results/''',
+  '''^allure-report/''',
+  '''^\.venv/''',
+  '''^examples/data/.*\.csv$''',
+  '''^docs/.*\.md$''',
+]
+regexes = [
+  '''change-me-in-local-env''',
+  '''<injected-from-secret-store>''',
+  '''\*\*\*REDACTED\*\*\*''',
+  '''example\.invalid''',
+]
