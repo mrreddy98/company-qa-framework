@@ -1,0 +1,6 @@
+# Writes target/nextest/ci/junit.xml when run with `--profile ci`.
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"

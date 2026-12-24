@@ -1,0 +1,78 @@
+# Copy to .github/workflows/qa.yml in your app and change the lines marked CHANGE.
+# Other Git hosts: see ci/ in the framework repository. The commands are the same.
+name: QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 1 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      QA_HOME: ${{ github.workspace }}/.qa-framework
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the QA framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: YOUR-ORG/company-qa-framework # CHANGE
+          ref: FULL-COMMIT-SHA # CHANGE: a fixed commit, so the rules change only when you decide
+          path: .qa-framework
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          python -m pip install -r .qa-framework/requirements.txt
+
+      - name: Install Trivy
+        run: |
+          curl -fsSLo trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz" | sha256sum --check
+          sudo tar -xzf trivy.tar.gz -C /usr/local/bin trivy
+          rm trivy.tar.gz
+
+      - name: Test
+        run: python .qa-framework/scripts/qa.py run . --env local --only static unit component security
+
+      - name: Quality gate
+        if: ${{ !cancelled() }}
+        run: >
+          python .qa-framework/scripts/qa.py gate --commit "$GITHUB_SHA"
+          --junit 'app/build/test-results/**/*.xml' --coverage jacoco:app/build/reports/coverage/test/debug/report.xml
+          --markdown "$GITHUB_STEP_SUMMARY" --json reports/gate.json
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-reports
+          path: |
+            reports/
+            app/build/reports/
+            app/build/test-results/
+          retention-days: 14

@@ -1,0 +1,26 @@
+id: cpp
+name: C and C++
+languages: [c, c++]
+versions: {supported: ["C11", "C17", "C++17", "C++20"], tested: ["C11", "C++17"]} # with GCC 13 and CMake 3.28
+app_types: [library, desktop, api]
+detect:
+  contains: {CMakeLists.txt: ["project(", "PROJECT("]} # subfolders have no project() of their own
+priority: 30
+extends: [api-any]
+commands:
+  static: {tool: compiler warnings as errors, run: cmake -S . -B build -DCOVERAGE=ON -DSANITIZE=ON && cmake --build build}
+  # One run covers unit and integration tests, with AddressSanitizer, UBSan and coverage on.
+  unit: &tests
+    tool: "GoogleTest, CTest and gcovr"
+    run: >-
+      mkdir -p reports/coverage && cmake -S . -B build -DCOVERAGE=ON -DSANITIZE=ON && cmake --build build
+      && ctest --test-dir build --output-on-failure --output-junit "$PWD/reports/junit/unit.xml"
+      && gcovr --root . --filter src/ --cobertura reports/coverage/cobertura.xml
+  integration: *tests
+alternatives:
+  static: [clang-tidy, cppcheck, clang-format]
+  unit: [Catch2, doctest, Unity, Valgrind]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
+verified: true

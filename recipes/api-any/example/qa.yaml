@@ -1,0 +1,9 @@
+# Tells qa.py which recipe to use and what may run in production.
+app_type: api
+recipes: [api-any]
+environments:
+  prod:
+    commands:
+      api:
+        tool: pytest
+        run: PYTHONPATH="${QA_HOME:?}" python -m pytest qa -c qa/pytest.ini -m prod_safe --junitxml=reports/junit/smoke.xml

@@ -1,0 +1,23 @@
+id: react-native
+name: React Native
+languages: [typescript, javascript]
+versions: {supported: ["0.89"], tested: ["0.89"]}
+app_types: [mobile]
+detect:
+  contains: {package.json: ['"react-native"']}
+priority: 60
+extends: [mobile-any]
+commands:
+  static: {tool: TypeScript, run: npm run typecheck}
+  # One run covers all three, so coverage is measured once.
+  unit: {tool: Jest, run: npm run test:ci}
+  component: {tool: React Native Testing Library, run: npm run test:ci}
+  integration: {tool: Jest, run: npm run test:ci}
+alternatives:
+  static: [ESLint, Biome]
+  integration: [MSW]
+  e2e: [Detox]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: reports/coverage/lcov.info}
+verified: true # Jest on Node.js 22; no phone or emulator

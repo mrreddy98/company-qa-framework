@@ -1,0 +1,28 @@
+id: flutter
+name: Flutter
+languages: [dart]
+versions: {supported: ["3.50"], tested: []}
+app_types: [mobile, web, desktop]
+detect:
+  contains: {pubspec.yaml: ["sdk: flutter"]}
+priority: 60
+extends: [mobile-any]
+commands:
+  static: {tool: dart format and flutter analyze, run: dart format --output=none --set-exit-if-changed . && flutter analyze}
+  # One run covers all three, so coverage is measured once.
+  unit: &tests
+    tool: flutter_test
+    run: >-
+      mkdir -p reports/junit reports/coverage
+      && flutter test --coverage --coverage-path reports/coverage/lcov.info --file-reporter json:reports/tests.json;
+      result=$?; tojunit --input reports/tests.json --output reports/junit/unit.xml && exit $result
+  component: *tests
+  accessibility: *tests
+alternatives:
+  static: [custom_lint]
+  unit: [mocktail]
+  e2e: [integration_test, Patrol]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: reports/coverage/lcov.info}
+verified: false # no Flutter SDK was available, so nothing here was run

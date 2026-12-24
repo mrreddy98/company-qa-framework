@@ -1,0 +1,26 @@
+id: android
+name: Android
+languages: [kotlin, java]
+versions: {supported: ["AGP 8.13"], tested: []} # AGP: Android Gradle Plugin
+app_types: [mobile]
+detect:
+  contains:
+    app/build.gradle.kts: [com.android.application, plugins.android.application]
+    app/build.gradle: [com.android.application, plugins.android.application]
+    gradle/libs.versions.toml: [com.android.application]
+priority: 60
+extends: [mobile-any]
+commands:
+  static: {tool: Android Lint, run: ./gradlew lintDebug}
+  # One run covers all three, so coverage is measured once.
+  unit: {tool: JUnit, run: ./gradlew createDebugUnitTestCoverageReport}
+  component: {tool: Compose test API on Robolectric, run: ./gradlew createDebugUnitTestCoverageReport}
+  integration: {tool: Robolectric, run: ./gradlew createDebugUnitTestCoverageReport}
+alternatives:
+  static: [ktlint, detekt]
+  component: [Espresso, Paparazzi, Roborazzi]
+  e2e: [Espresso, UI Automator]
+reports:
+  junit: [app/build/test-results/**/*.xml]
+  coverage: {format: jacoco, path: app/build/reports/coverage/test/debug/report.xml}
+verified: false # no Android SDK was available, so nothing here was run

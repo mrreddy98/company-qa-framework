@@ -1,0 +1,90 @@
+# Copy to .github/workflows/qa.yml in your app and change the lines marked CHANGE.
+# Other Git hosts: see ci/ in the framework repository. The commands are the same.
+name: QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 1 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      STAGE: ${{ github.event_name == 'pull_request' && 'pr' || github.event_name == 'push' && 'merge' || 'nightly' }}
+      QA_HOME: ${{ github.workspace }}/.qa-framework
+      APP_API__URL: http://127.0.0.1:8000 # CHANGE
+      # CHANGE: how the nightly resilience tests freeze a dependency and restart the API
+      QA_PAUSE_DEPENDENCY: docker compose pause db
+      QA_RESUME_DEPENDENCY: docker compose unpause db
+      QA_RESTART_APP: docker compose restart api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the QA framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: YOUR-ORG/company-qa-framework # CHANGE
+          ref: FULL-COMMIT-SHA # CHANGE: a fixed commit, so the rules change only when you decide
+          path: .qa-framework
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          python -m pip install -r .qa-framework/requirements.txt
+          composer install --no-interaction --no-progress
+
+      - name: Install Trivy
+        run: |
+          curl -fsSLo trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz" | sha256sum --check
+          sudo tar -xzf trivy.tar.gz -C /usr/local/bin trivy
+          rm trivy.tar.gz
+
+      - name: Install PHP coverage
+        run: sudo apt-get update && sudo apt-get install --yes php8.3-pcov
+
+      - name: Install k6 for the nightly load test
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          curl -fsSLo k6.tar.gz https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz
+          echo "5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87  k6.tar.gz" | sha256sum --check
+          sudo tar -xzf k6.tar.gz -C /usr/local/bin --strip-components 1 k6-v2.4.0-linux-amd64/k6
+          rm k6.tar.gz
+
+      - name: Start the API for the black-box tests in qa/
+        run: ./start-api.sh & # CHANGE: your start command; its port must match APP_API__URL
+
+      - name: Test
+        run: python .qa-framework/scripts/qa.py run . --env local --stage "$STAGE"
+
+      - name: Quality gate
+        if: ${{ !cancelled() }}
+        run: >
+          python .qa-framework/scripts/qa.py gate --app . --stage "$STAGE" --commit "$GITHUB_SHA"
+          --junit 'reports/junit/*.xml' --coverage cobertura:reports/coverage/cobertura.xml
+          --markdown "$GITHUB_STEP_SUMMARY" --json reports/gate.json
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-reports
+          path: reports/
+          retention-days: 14

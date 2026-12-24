@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by hand: the smallest report that shows every result the gate reads. -->
+<testsuites>
+  <testsuite name="orders">
+    <testcase classname="orders" name="[P0] exactly at discount" time="0.001"/>
+    <testcase classname="orders" name="[P1] quantity zero" time="0.001"/>
+    <testcase classname="orders" name="free item" time="0.001"/>
+    <testcase classname="orders" name="not finished yet"><skipped message="reason"/></testcase>
+    <!-- A failed test:  <testcase ...><failure message="expected 9000, got 9001"/></testcase> -->
+    <!-- A crashed test: <testcase ...><error message="division by zero"/></testcase> -->
+  </testsuite>
+</testsuites>

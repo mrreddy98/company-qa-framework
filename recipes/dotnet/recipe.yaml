@@ -1,0 +1,26 @@
+id: dotnet
+name: .NET
+languages: [csharp, fsharp]
+versions: {supported: ["10", "11"], tested: []}
+app_types: [api, library, desktop]
+detect:
+  files: ["*.sln", "*.slnx"]
+priority: 40
+extends: [api-any]
+commands:
+  static: {tool: dotnet format and compiler warnings as errors, run: dotnet format --verify-no-changes && dotnet build}
+  # One run covers unit and integration tests, so coverage is measured once.
+  unit: &tests
+    tool: xUnit and Coverlet
+    run: >-
+      dotnet test --results-directory reports --report-xunit-junit --report-xunit-junit-filename unit.xml
+      --coverlet --coverlet-output-format cobertura
+  integration: *tests
+alternatives:
+  unit: [NUnit, MSTest]
+  integration: [Testcontainers, WebApplicationFactory]
+  security: [dotnet list package --vulnerable]
+reports:
+  junit: [reports/unit.xml]
+  coverage: {format: cobertura, path: "reports/coverage.cobertura*.xml"} # Coverlet adds the time to the name
+verified: false # no .NET SDK was available, so nothing here was run

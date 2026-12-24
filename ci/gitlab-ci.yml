@@ -1,0 +1,83 @@
+# Copy to .gitlab-ci.yml in your app and change the lines marked CHANGE.
+default:
+  image: python:3.13 # CHANGE: an image with your language and Python 3.11 or newer
+
+variables:
+  QA_REPO: https://git.example.com/YOUR-GROUP/company-qa-framework.git # CHANGE
+  QA_REF: FULL-COMMIT-SHA # CHANGE: a fixed commit, so the rules change only when you decide
+  QA_HOME: $CI_PROJECT_DIR/.qa-framework
+  JUNIT: reports/junit/*.xml # CHANGE: as in your recipe
+  COVERAGE: lcov:reports/coverage/lcov.info # CHANGE: as in your recipe
+  SMOKE: api # CHANGE: api for a backend, e2e for a web or mobile app
+  # Set DEV_URL, STAGE_URL and PROD_URL in Settings > CI/CD > Variables.
+
+stages: [test, dev, stage, prod]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      variables: {STAGE: pr}
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      variables: {STAGE: nightly}
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables: {STAGE: merge}
+
+.qa:
+  before_script:
+    - git clone --quiet "$QA_REPO" "$QA_HOME"
+    - git -C "$QA_HOME" checkout --quiet "$QA_REF"
+    - python -m pip install --quiet -r "$QA_HOME/requirements.txt"
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths: [reports/]
+
+.deploy:
+  extends: .qa
+  rules:
+    - if: $STAGE == "merge"
+
+test:
+  extends: .qa
+  stage: test
+  script:
+    - ./install.sh # CHANGE: install your app's packages
+    - code=0
+    - python "$QA_HOME/scripts/qa.py" run . --env local --stage "$STAGE" || code=$?
+    - >-
+      python "$QA_HOME/scripts/qa.py" gate --app . --stage "$STAGE" --commit "$CI_COMMIT_SHA"
+      --junit "$JUNIT" --coverage "$COVERAGE" --markdown reports/gate.md --json reports/gate.json || code=$?
+    - exit "$code"
+  artifacts:
+    reports:
+      junit: $JUNIT
+
+deploy-dev:
+  extends: .deploy
+  stage: dev
+  environment: dev
+  script:
+    - ./deploy.sh dev # CHANGE
+    - APP_API__URL="$DEV_URL" BASE_URL="$DEV_URL" python "$QA_HOME/scripts/qa.py" run . --env dev --only "$SMOKE"
+
+deploy-stage:
+  extends: .deploy
+  stage: stage
+  environment: staging
+  script:
+    - ./deploy.sh stage # CHANGE
+    - APP_API__URL="$STAGE_URL" BASE_URL="$STAGE_URL" python "$QA_HOME/scripts/qa.py" run . --env stage --only "$SMOKE"
+
+deploy-prod:
+  extends: .deploy
+  stage: prod
+  environment: production
+  resource_group: production # one deploy at a time
+  rules:
+    - if: $STAGE == "merge"
+      when: manual # someone presses the button; see README.md for who may
+      allow_failure: false
+  script:
+    - ./deploy.sh prod # CHANGE
+    # Reads only. If this fails, roll back.
+    - APP_API__URL="$PROD_URL" BASE_URL="$PROD_URL" python "$QA_HOME/scripts/qa.py" run . --env prod --only "$SMOKE"

@@ -1,0 +1,24 @@
+id: python
+name: Python
+languages: [python]
+versions: {supported: ["3.11", "3.12", "3.13", "3.14"], tested: ["3.11", "3.12", "3.13"]}
+app_types: [api, library, data]
+detect:
+  files: [pyproject.toml, requirements.txt, setup.py, Pipfile]
+priority: 40
+extends: [api-any]
+commands:
+  static: {tool: Ruff and mypy, run: ruff check . && ruff format --check . && mypy}
+  unit: {tool: pytest and Hypothesis, run: python -m pytest tests/unit --cov --cov-report=xml:reports/coverage/cobertura.xml --junitxml=reports/junit/unit.xml}
+  # Adds to the coverage of the unit run, so run unit first.
+  integration: {tool: pytest and FastAPI TestClient, run: python -m pytest tests/integration --cov --cov-append --cov-report=xml:reports/coverage/cobertura.xml --junitxml=reports/junit/integration.xml}
+alternatives:
+  static: [Pyright, Pylint]
+  unit: [unittest with unittest-xml-reporting]
+  integration: [Testcontainers, pytest-django]
+  contract: [Schemathesis]
+  security: [pip-audit, Bandit]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
+verified: true

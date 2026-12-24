@@ -1,0 +1,3 @@
+# Without this, the page in src/index.html would also be planned as a website.
+app_type: desktop
+recipes: [desktop-any]

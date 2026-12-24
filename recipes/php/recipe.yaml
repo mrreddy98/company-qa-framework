@@ -1,0 +1,24 @@
+id: php
+name: PHP
+languages: [php]
+versions: {supported: ["8.3", "8.4", "8.5"], tested: ["8.3"]}
+app_types: [api, library]
+detect:
+  files: [composer.json]
+priority: 40
+extends: [api-any]
+commands:
+  static: {tool: PHPStan, run: vendor/bin/phpstan analyse --no-progress --level=max src tests}
+  # One run covers unit and integration tests, so coverage is measured once.
+  unit: &tests
+    tool: PHPUnit
+    run: vendor/bin/phpunit --log-junit reports/junit/unit.xml --coverage-cobertura reports/coverage/cobertura.xml
+  integration: *tests
+alternatives:
+  static: [Psalm, PHP-CS-Fixer]
+  unit: [Pest]
+  security: [composer audit]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
+verified: true # PHPUnit only; PHPStan was not run

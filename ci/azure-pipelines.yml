@@ -1,0 +1,103 @@
+# Copy to azure-pipelines.yml in your app and change the lines marked CHANGE.
+# With Azure Repos, pull requests need a build validation policy on main to start this pipeline.
+trigger: [main]
+pr: [main]
+
+schedules:
+  - cron: "17 1 * * *"
+    displayName: Nightly
+    branches: {include: [main]}
+    always: true
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  QA_REPO: https://git.example.com/YOUR-GROUP/company-qa-framework.git # CHANGE
+  QA_REF: FULL-COMMIT-SHA # CHANGE: a fixed commit, so the rules change only when you decide
+  QA_HOME: $(Build.SourcesDirectory)/.qa-framework
+  JUNIT: reports/junit/*.xml # CHANGE: as in your recipe
+  COVERAGE: lcov:reports/coverage/lcov.info # CHANGE: as in your recipe
+  SMOKE: api # CHANGE: api for a backend, e2e for a web or mobile app
+  # Set DEV_URL, STAGE_URL and PROD_URL as variables of this pipeline.
+  ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
+    TEST_STAGE: pr
+  ${{ elseif eq(variables['Build.Reason'], 'Schedule') }}:
+    TEST_STAGE: nightly
+  ${{ else }}:
+    TEST_STAGE: merge
+  GET_FRAMEWORK: >-
+    git clone --quiet "$QA_REPO" "$QA_HOME"
+    && git -C "$QA_HOME" checkout --quiet "$QA_REF"
+    && python -m pip install --quiet -r "$QA_HOME/requirements.txt"
+
+stages:
+  - stage: test
+    jobs:
+      - job: test
+        steps:
+          - task: UsePythonVersion@0
+            inputs: {versionSpec: "3.13"}
+          - bash: $(GET_FRAMEWORK)
+            displayName: Get the QA framework
+          - bash: ./install.sh # CHANGE: install your app's packages
+            displayName: Install the app
+          - bash: python "$QA_HOME/scripts/qa.py" run . --env local --stage "$TEST_STAGE"
+            displayName: Test
+          - bash: >-
+              python "$QA_HOME/scripts/qa.py" gate --app . --stage "$TEST_STAGE" --commit "$BUILD_SOURCEVERSION"
+              --junit "$JUNIT" --coverage "$COVERAGE" --markdown reports/gate.md --json reports/gate.json
+            displayName: Quality gate
+            condition: succeededOrFailed()
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs: {testResultsFormat: JUnit, testResultsFiles: $(JUNIT)}
+          - publish: reports
+            artifact: qa-reports
+            condition: succeededOrFailed()
+
+  - ${{ each target in split('dev,stage', ',') }}:
+      - stage: ${{ target }}
+        condition: and(succeeded(), eq(variables['TEST_STAGE'], 'merge'))
+        jobs:
+          - job: deploy
+            steps:
+              - task: UsePythonVersion@0
+                inputs: {versionSpec: "3.13"}
+              - bash: $(GET_FRAMEWORK)
+                displayName: Get the QA framework
+              - bash: ./deploy.sh ${{ target }} # CHANGE
+                displayName: Deploy to ${{ target }}
+              - bash: python "$QA_HOME/scripts/qa.py" run . --env ${{ target }} --only "$SMOKE"
+                displayName: Smoke test
+                env:
+                  APP_API__URL: $(${{ upper(target) }}_URL)
+                  BASE_URL: $(${{ upper(target) }}_URL)
+
+  - stage: prod
+    condition: and(succeeded(), eq(variables['TEST_STAGE'], 'merge'))
+    jobs:
+      - job: approve
+        pool: server
+        timeoutInMinutes: 1440
+        steps:
+          - task: ManualValidation@1
+            inputs:
+              notifyUsers: "" # CHANGE: who is asked, one address per line
+              instructions: Is stage working and is the release signed off?
+              onTimeout: reject
+      - job: deploy
+        dependsOn: approve
+        steps:
+          - task: UsePythonVersion@0
+            inputs: {versionSpec: "3.13"}
+          - bash: $(GET_FRAMEWORK)
+            displayName: Get the QA framework
+          - bash: ./deploy.sh prod # CHANGE
+            displayName: Deploy to production
+          # Reads only. If this fails, roll back.
+          - bash: python "$QA_HOME/scripts/qa.py" run . --env prod --only "$SMOKE"
+            displayName: Smoke test
+            env:
+              APP_API__URL: $(PROD_URL)
+              BASE_URL: $(PROD_URL)

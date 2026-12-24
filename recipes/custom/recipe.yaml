@@ -1,0 +1,18 @@
+# Copy this folder to recipes/<your-stack>/, change every line, and send a pull request.
+id: custom
+name: Any language or tool that is not listed
+languages: [any]
+versions: {supported: [any], tested: []}
+app_types: [library, api, web, pwa, mobile, desktop, data]
+detect:
+  files: [custom.recipe] # matches nothing; use a file that every project of your stack has
+priority: 0 # stacks use 40, frameworks on top of a language 50 to 60
+extends: [] # [api-any] for backends, [web-any] for browser apps, [mobile-any] for phone apps
+commands: # any command that ends with an exit code other than 0 when something is wrong
+  static: {tool: your linter, run: make lint}
+  unit: {tool: your test runner, run: make test}
+  integration: {tool: your test runner, run: make test}
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: reports/coverage/lcov.info} # lcov, cobertura or jacoco
+verified: false

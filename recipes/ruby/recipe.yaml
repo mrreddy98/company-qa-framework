@@ -1,0 +1,24 @@
+id: ruby
+name: Ruby
+languages: [ruby]
+versions: {supported: ["3.3", "3.4", "4.0"], tested: ["3.3"]}
+app_types: [api, library]
+detect:
+  files: [Gemfile]
+priority: 40
+extends: [api-any]
+commands:
+  static: {tool: RuboCop, run: bundle exec rubocop}
+  # One run covers unit and integration tests, so coverage is measured once.
+  unit: &tests
+    tool: RSpec and SimpleCov
+    run: bundle exec rspec --format progress --format RspecJunitFormatter --out reports/junit/unit.xml
+  integration: *tests
+alternatives:
+  unit: [Minitest, test-unit]
+  integration: ["Rack::Test", rspec-rails]
+  security: [bundler-audit, Brakeman]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: cobertura, path: reports/coverage/coverage.xml}
+verified: true # RSpec only; RuboCop was not run
