@@ -31,7 +31,7 @@ We enforce a strict separation between **input source of truth** and **audit out
 ### Positive
 - **Clean, reviewable PRs:** Adding or editing a DDT case produces a crisp 1-line text diff in GitHub.
 - **Zero merge pain:** Concurrent additions to CSV matrices merge cleanly.
-- **Executive & audit delight:** Every CI run still uploads a polished, color-coded Excel workbook (`ddt-audit-reports` artifact) ready for sign-off.
+- **Executive & audit delight:** Every CI run still uploads a polished, color-coded Excel workbook (`test-reports` artifact) ready for sign-off.
 - **Data integrity:** Text formatting (`@`) prevents silent Excel corruption of phone numbers, ZIP codes, SKUs, or injection strings.
 
 ### Negative / Trade-offs

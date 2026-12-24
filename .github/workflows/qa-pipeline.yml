@@ -71,32 +71,22 @@ jobs:
       - name: Generate styled Excel DDT Audit Workbook
         run: python scripts/run_ddt_audit.py
 
-      - name: Write Allure environment metadata
+      - name: Record what was tested
         if: always()
         run: |
-          mkdir -p allure-results
-          {
-            echo "QA_ENV=ci"
-            echo "PYTHON_VERSION=$(python --version | awk '{print $2}')"
-            echo "GITHUB_SHA=${GITHUB_SHA}"
-            echo "GITHUB_RUN_ID=${GITHUB_RUN_ID}"
-          } > allure-results/environment.properties
+          printf 'QA_ENV=local\nPYTHON=%s\nCOMMIT=%s\nRUN=%s\n' \
+            "$(python -c 'import platform; print(platform.python_version())')" \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" | tee reports/run.txt allure-results/environment.properties
 
-      - name: Upload DDT Audit Workbook & JUnit XML
+      - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ddt-audit-reports
-          path: reports/
+          name: test-reports
+          path: |
+            reports/
+            allure-results/
           retention-days: 30
-
-      - name: Upload Allure results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: allure-results
-          path: allure-results/
-          retention-days: 14
 
   secret-scan:
     name: Secret Scan

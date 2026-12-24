@@ -1,0 +1,46 @@
+# The four places every app is tested, in order. Same tests, different target: only QA_ENV and the URLs change.
+# allowed: categories from rulebook.yaml that may run there. writes: may a test create, change or delete data?
+version: 1
+
+environments:
+  local:
+    title: Your own machine
+    when: While you code, before every push
+    who: The developer who wrote the change
+    writes: true
+    data: Made-up data in a local or in-memory database
+    allowed: [static, unit, component, integration, api, contract, e2e, visual, accessibility, security, performance, compatibility, offline, device, data_quality, resilience, exploratory]
+    move_on_when: static, unit and component pass
+
+  dev:
+    title: Shared development or a preview per pull request
+    when: On every pull request and merge
+    who: Developers; an SDET helps
+    writes: true
+    data: Made-up data created by the tests and removed afterwards
+    allowed: [integration, api, contract, e2e, visual, accessibility, security, compatibility, offline, data_quality, resilience, exploratory]
+    move_on_when: The pr and merge stages pass the gate
+
+  staging:
+    title: Stage, a copy of production without real customers
+    when: Nightly and for each release candidate
+    who: QA leads; developers fix
+    writes: true
+    data: Made-up or masked data, never a raw copy of production
+    allowed: [api, contract, e2e, visual, accessibility, security, performance, compatibility, offline, device, data_quality, resilience, exploratory, uat]
+    move_on_when: The nightly and release stages pass the gate and the release is signed off
+
+  prod:
+    title: Production, real customers
+    when: Right after each deploy, then on a schedule
+    who: The named person on watch for the release
+    writes: false       # only reads; see core/environments.py for the lock
+    data: One dedicated test account; never read or store customer data
+    allowed: [api, e2e]
+    only_tests_marked: prod_safe
+    move_on_when: The smoke test passes and errors stay normal for 30 minutes; otherwise roll back
+
+aliases: {stage: staging, production: prod, development: dev}
+
+# Optional extra step between staging and prod, for teams that have one. Same rules as staging.
+optional: {preprod: staging}

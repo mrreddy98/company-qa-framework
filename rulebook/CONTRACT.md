@@ -79,3 +79,14 @@ GitHub Actions; `ci/` holds the equivalents for GitLab, Azure DevOps, Bitbucket 
   Prefer what each language ships with or treats as the default.
 - Every third-party building block must be replaceable through `qa.yaml` or a recipe without changing the rulebook.
 - Published standards and engineering guidance may inform a decision. Link them; do not reproduce them.
+
+## Local, dev, stage, production
+
+`environments.yaml` says what may run where. The tests stay the same; only `QA_ENV` and the URLs change.
+Production is read-only: only tests marked safe for production run there, and writes are blocked.
+In stacks without markers, put `[prod-safe]` in the test name. An app sets its commands per environment in `qa.yaml` only if they differ:
+
+```yaml
+environments:
+  staging: {commands: {e2e: {tool: Playwright, run: npm run test:e2e:stage}}}
+```

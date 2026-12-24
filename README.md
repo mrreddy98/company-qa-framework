@@ -120,4 +120,4 @@ playwright install chromium
 
 ## Attributions & Ownership
 
-See [LICENSE](LICENSE). Patterns adapted from Apache-2.0 references (`python-api-tests`) are attributed explicitly; all core modules, POM helpers, DDT validators, governance docs, ADRs, workflows, and templates are maintained inside this repository with zero dependency on external third-party repos remaining online.
+See [LICENSE](LICENSE). The framework is written and maintained in this repository. It does not copy or depend on other test frameworks; it uses standard open-source tools, which any team can swap.

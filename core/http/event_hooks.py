@@ -1,24 +1,24 @@
-"""httpx event hooks that log traffic safely without exposing tokens or secrets."""
+"""Request and response logging for `httpx` clients. Query values are never logged."""
 
 from __future__ import annotations
 
-import contextlib
-
-from httpx import Request, Response
+import httpx
 
 from core.logger import get_logger
 
 logger = get_logger("HTTP_CLIENT")
 
 
-def log_request_event_hook(request: Request) -> None:
-    logger.info("-> %s %s", request.method, request.url)
+def _address(url: httpx.URL) -> str:
+    """Host and path only: query strings can carry tokens and personal data."""
+    shown = str(url.copy_with(query=None, fragment=None, username=None, password=None))
+    return f"{shown}?..." if url.query else shown
 
 
-def log_response_event_hook(response: Response) -> None:
-    elapsed = ""
-    with contextlib.suppress(RuntimeError):
-        elapsed = f" ({response.elapsed.total_seconds() * 1000:.1f}ms)"
-    logger.info(
-        "<- %s %s from %s%s", response.status_code, response.reason_phrase, response.url, elapsed
-    )
+def log_request_event_hook(request: httpx.Request) -> None:
+    logger.info("send %s %s", request.method, _address(request.url))
+
+
+def log_response_event_hook(response: httpx.Response) -> None:
+    request = response.request
+    logger.info("got %d for %s %s", response.status_code, request.method, _address(request.url))

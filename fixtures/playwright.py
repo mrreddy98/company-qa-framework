@@ -9,6 +9,7 @@ import allure
 import pytest
 
 from core.config import FrameworkSettings
+from core.environments import READ_ONLY_METHODS, get_environment
 
 
 @pytest.hookimpl(hookwrapper=True, tryfirst=True)
@@ -38,6 +39,17 @@ def traced_page(
     """Wrap a Playwright page with tracing & failure screenshot attached to Allure."""
     if settings.pw_trace_on_failure:
         context.tracing.start(screenshots=True, snapshots=True, sources=True)
+
+    if not get_environment(settings.qa_env).writes:
+        # Production is read-only: stop the browser from sending anything that changes data.
+        context.route(
+            "**/*",
+            lambda route: (
+                route.continue_()
+                if route.request.method in READ_ONLY_METHODS
+                else route.abort("blockedbyclient")
+            ),
+        )
 
     page = context.new_page()
     yield page

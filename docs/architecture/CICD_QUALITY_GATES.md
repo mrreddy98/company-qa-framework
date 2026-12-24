@@ -72,7 +72,7 @@ flowchart LR
 
 | Artifact Name | Produced By | Contents | Retention |
 | :--- | :--- | :--- | :--- |
-| `ddt-audit-reports` | `qa-pipeline.yml`, `release-gate.yml` | `reports/ddt/test_cases_styled.xlsx`, `test_results.csv`, `test_results.xlsx`, `reports/junit.xml` | **30 days** (PR/main), **90 days** (release) |
+| `test-reports` | `qa-pipeline.yml`, `release-gate.yml` | `reports/ddt/test_cases_styled.xlsx`, `test_results.csv`, `test_results.xlsx`, `reports/junit.xml` | **30 days** (PR/main), **90 days** (release) |
 | `allure-results-*` | All pytest workflows | Raw Allure JSON results, attachments, categories | **14 days** (PR), **30 days** (nightly), **90 days** (release) |
 | `allure-report-html` | `nightly-regression.yml` | Generated HTML report (when Allure CLI is available) | **30 days** |
 | `sbom-cyclonedx` | `security-and-sbom.yml`, `release-gate.yml` | `sbom.cdx.json` (CycloneDX format) | **90 days** |
