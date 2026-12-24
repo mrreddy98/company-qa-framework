@@ -68,3 +68,12 @@ An app can change tools, never lower a gate. An expired waiver counts as a gap.
 
 CI is a thin wrapper around `scripts/qa_gate.py`, so any Git host works. `recipes/<id>/ci.yml` is for
 GitHub Actions; `ci/` holds the equivalents for GitLab, Azure DevOps, Bitbucket and Jenkins.
+
+## Our own framework
+
+- The rulebook, recipes, core engine, scripts, templates and documents are written here. Do not copy code
+  or text from other QA frameworks, starter kits or template repositories, and do not depend on them.
+- Standard building blocks are fine: language test runners, assertion and browser libraries, scanners.
+  Prefer what each language ships with or treats as the default.
+- Every third-party building block must be replaceable through `qa.yaml` or a recipe without changing the rulebook.
+- Published standards and engineering guidance may inform a decision. Link them; do not reproduce them.
