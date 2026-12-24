@@ -61,7 +61,7 @@ jobs:
 
       - name: Upload CycloneDX SBOM
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-cyclonedx
           path: reports/security/sbom.cdx.json
@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload Trivy SCA/Secret audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-security-audit
           path: reports/security/trivy-audit.json
@@ -104,7 +104,7 @@ jobs:
 
       - name: Upload Semgrep report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: semgrep-sast-report
           path: reports/security/semgrep-weekly.json

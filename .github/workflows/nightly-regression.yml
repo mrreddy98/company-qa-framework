@@ -105,7 +105,7 @@ jobs:
 
       - name: Upload nightly Allure results & JUnit XML
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nightly-results-py${{ matrix.python-version }}
           path: |
@@ -149,7 +149,7 @@ jobs:
 
       - name: Upload flaky quarantine diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flaky-quarantine-results
           path: |
@@ -213,7 +213,7 @@ jobs:
 
       - name: Upload Playwright traces, screenshots & Allure results
         if: always() && steps.check_target.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-e2e-artifacts
           path: |
