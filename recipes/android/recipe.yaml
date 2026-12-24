@@ -1,7 +1,7 @@
 id: android
 name: Android
 languages: [kotlin, java]
-versions: {supported: ["AGP 8.13"], tested: []} # AGP: Android Gradle Plugin
+versions: {supported: ["AGP 8.13"], tested: ["AGP 8.13"]} # AGP: Android Gradle Plugin
 app_types: [mobile]
 detect:
   contains:
@@ -23,4 +23,4 @@ alternatives:
 reports:
   junit: [app/build/test-results/**/*.xml]
   coverage: {format: jacoco, path: app/build/reports/coverage/test/debug/report.xml}
-verified: false # no Android SDK was available, so nothing here was run
+verified: true # JVM tests only; no device or emulator

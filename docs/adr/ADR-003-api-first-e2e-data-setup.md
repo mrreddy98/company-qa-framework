@@ -13,7 +13,7 @@ Traditional UI E2E tests often perform *every* precondition through the browser:
 
 ## Decision
 
-All Playwright E2E specs under `apps/<app>/tests/e2e/` **MUST use API-first data setup and teardown** whenever an API endpoint exists:
+All Playwright E2E specs in an app's `tests/e2e/` folder **MUST use API-first data setup and teardown** whenever an API endpoint exists:
 
 1. **Preconditions via `client.py`:** Create users, seed records, obtain auth tokens, and prepare test state via the typed `BaseClient` subclass over HTTP.
 2. **UI Strictly for the Behavior Under Test:** Reserve Playwright browser actions exclusively for the user journey being validated (e.g., testing login itself lives in one dedicated `test_login.py`; all other specs authenticate via API/storage state).

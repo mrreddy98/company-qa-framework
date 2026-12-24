@@ -103,4 +103,4 @@ Source: [OWASP GenAI LLM Top 10 2026](https://genai.owasp.org/resource/owasp-gen
 
 ## Putting it in the gate
 
-Write eval and data results as JUnit XML: one test per rule, or one per threshold ("recall ≥ 0.80"). Then `qa_gate.py` treats them like any other test. Mark safety cases `[P0]`. Rules for test data: [test data policy](../qa_strategy/TEST_DATA_MANAGEMENT_POLICY.md).
+Write eval and data results as JUnit XML: one test per rule, or one per threshold ("recall ≥ 0.80"). Then `qa.py gate` treats them like any other test. Mark safety cases `[P0]`. Rules for test data: [test data policy](../qa_strategy/TEST_DATA_MANAGEMENT_POLICY.md).

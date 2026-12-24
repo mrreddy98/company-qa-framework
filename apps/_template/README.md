@@ -1,16 +1,21 @@
-# Onboarding a New Company Application
+# Python suite template
 
-Copy this entire `_template/` folder to `apps/<your_app_name>/` and replace placeholders:
+Blank suite for API, browser and data-driven tests. **Do not add your app to this folder or this repository.** Create the suite in your app's own repository:
 
-1. **Config:** Add `<APP>_API__URL`, `<APP>_WEB__URL`, and credentials to `.env.example` (and GitHub Secrets for CI).
-2. **Routes:** Define every API endpoint in `routes.py` using `APIRoutes(str, Enum)` — zero raw URL strings in tests.
-3. **Schemas:** Define Pydantic v2 request/response contracts in `schemas.py` using `Decimal` for money.
-4. **Client:** Extend `BaseClient` in `client.py` with typed methods + `@allure.step` descriptions.
-5. **Assertions:** Add domain-specific assertions in `assertions.py` checking status, business rules, schema, and side effects.
-6. **Page Objects:** Build semantic Playwright Page Objects in `pages/` extending `BasePage` (no blind sleeps, prefer `get_by_role`/`get_by_label`/`get_by_test_id`).
-7. **Tests:**
-   - `tests/api/` — Fast HTTP integration, contract, RBAC & concurrency tests (`@pytest.mark.api`).
-   - `tests/ddt/` — Inline `@pytest.mark.parametrize` + external CSV/XLSX data-driven tests (`@pytest.mark.ddt`).
-   - `tests/e2e/` — Thin user-journey UI specs using API-first data setup (`@pytest.mark.e2e`).
-8. **Register marker:** Add `<your_app_name>` marker to `pytest.ini` and update `testpaths`.
-9. **API Collection:** Copy `api_collections/_template/` to `api_collections/<your_app_name>/` for manual Bruno checks.
+```bash
+python scripts/new_app.py --name orders --dest /path/to/your-app/qa
+```
+
+Then replace the examples, in this order:
+
+1. `routes.py`: every API path, so no test holds an address.
+2. `schemas.py`: requests and responses, with `Decimal` for money.
+3. `client.py`: one method per endpoint.
+4. `assertions.py`: checks that you repeat.
+5. `pages/`: page objects that find elements by role, label or test ID.
+6. `data/`: CSV rows for data-driven tests.
+7. `tests/`: one folder per kind of test. Put `[P0]` on the most important one.
+
+Set `<APP>_API__URL` and `<APP>_WEB__URL` as environment variables. Tests that need a missing address are skipped.
+
+Step by step: [Python suite onboarding](https://github.com/mrreddy98/company-qa-framework/blob/main/docs/onboarding/NEW_APP_ONBOARDING.md).

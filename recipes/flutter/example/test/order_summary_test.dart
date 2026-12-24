@@ -6,9 +6,8 @@ import 'package:orders/order_total.dart';
 void main() {
   Future<List<int>> show(WidgetTester tester, List<Line> lines) async {
     final paid = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: OrderSummary(lines: lines, onPay: paid.add))),
-    );
+    final summary = OrderSummary(lines: lines, onPay: paid.add);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: summary)));
     return paid;
   }
 

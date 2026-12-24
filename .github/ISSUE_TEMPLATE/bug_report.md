@@ -17,7 +17,7 @@ labels: ["bug"]
 ### Environment
 - OS / Device:
 - Browser / App Version:
-- Environment: Local / Staging / Production
+- Environment: local / dev / staging / prod
 
 ### Steps to Reproduce
 1. Go to '...'
@@ -29,4 +29,4 @@ labels: ["bug"]
 - **Actual:** [What actually happened]
 
 ### Evidence
-- Screenshot / Playwright trace zip / Console log / Redacted `curl` / DDT Excel diff row
+- Screenshot / Trace / Console log / Redacted `curl` / Data row ID

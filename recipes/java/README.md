@@ -61,4 +61,4 @@ In `build.gradle.kts`, set `tasks.test { useJUnitPlatform() }` and `tasks.jacoco
 
 Kotlin code: use the [kotlin](../kotlin/README.md) recipe. With Spring Boot, `MockkBean` from `com.ninja-squad:springmockk` replaces `@MockitoBean`. Several Maven modules: put a `qa.yaml` with `recipes: [java]` in the root, so that commands run once for the whole build.
 
-**Not run here:** Maven Central could not be reached. The main code compiled with Java 21 for Java 17 without warnings and gave the expected totals, but the tests, the build file and the reports are unproven. Release tags for JUnit, AssertJ, Mockito, REST Assured, Testcontainers, JaCoCo and Surefire were checked on GitHub; `maven-compiler-plugin` and `springmockk` were not checked.
+**Tested on GitHub runners:** JDK 17, 21 and 25 with Maven. The Gradle, Spring Boot and Testcontainers advice above was not run.

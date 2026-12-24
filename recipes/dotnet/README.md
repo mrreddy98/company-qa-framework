@@ -38,4 +38,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 **NUnit or MSTest:** name the command in `qa.yaml` and add a JUnit XML logger, such as `JunitXml.TestLogger`.
 
-**Not run here:** no .NET SDK was available. The options for JUnit XML and coverage come from the source of xUnit 4.0.4 and the documentation of Coverlet 10.1.1; both release tags were checked on GitHub, not on NuGet.
+**Tested on GitHub runners:** .NET 10.

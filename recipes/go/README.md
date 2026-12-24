@@ -51,4 +51,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 `QA_HOME` is the folder of this framework. For CI, copy `ci.yml`; for GitLab, Azure DevOps, Bitbucket or Jenkins, see [ci/](../../ci/README.md).
 
-**Tested here:** Go 1.27 on Linux: tests, race detector, fuzzing, JUnit XML and coverage. The Go module proxy could not be reached, so JUnit XML came from gotestsum 1.8.2 (Ubuntu package) instead of 1.13.0, and gocover-cobertura 1.6.0 was built from its Git tag. The two `go run` commands themselves were not run.
+**Tested on GitHub runners:** Go 1.26 and 1.27: tests, race detector, JUnit XML and coverage.

@@ -44,4 +44,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 **Several modules:** change `app/` in the report paths to your modules in `qa.yaml`.
 
-**Not run here:** no Android SDK was available. Google's Maven repository was not reachable, so the versions of the Android Gradle Plugin, Compose and Activity were not checked. Update them together, using Android Studio's Upgrade Assistant.
+**Tested on GitHub runners:** unit, Compose and Robolectric tests on the JVM. No phone or emulator was used. Update the Android Gradle Plugin, Compose and Activity together, using Android Studio's Upgrade Assistant.

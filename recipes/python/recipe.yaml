@@ -1,7 +1,7 @@
 id: python
 name: Python
 languages: [python]
-versions: {supported: ["3.11", "3.12", "3.13", "3.14"], tested: ["3.11", "3.12", "3.13"]}
+versions: {supported: ["3.11", "3.12", "3.13", "3.14"], tested: ["3.11", "3.12", "3.13", "3.14"]}
 app_types: [api, library, data]
 detect:
   files: [pyproject.toml, requirements.txt, setup.py, Pipfile]

@@ -119,9 +119,10 @@ playwright install chromium
 | Workflow | Trigger | Purpose |
 | :--- | :--- | :--- |
 | `qa-pipeline.yml` | Every PR & `main` push | Lint, format, core/DDT tests, Excel audit, Trivy secrets, Semgrep SAST, CycloneDX SBOM |
-| `nightly-regression.yml` | Daily cron + manual | Python 3.11/3.12 matrix, quarantined `@flaky` lane, optional Playwright E2E lane |
+| `nightly-regression.yml` | Daily cron + manual | Self-tests on Python 3.11 to 3.14 |
+| `recipes.yml` | PRs and `main` that touch recipes or the engine | Runs the language examples through `qa.py run` and the gate |
 | `security-and-sbom.yml` | Weekly cron + manual | Full CycloneDX SBOM, Trivy SCA/secret/misconfig audit, Semgrep SAST (90-day retention) |
-| `release-gate.yml` | Manual dispatch | Semver check, full gate bundle, optional app smoke gate, Go/No-Go step summary |
+| `release-gate.yml` | Manual dispatch | Semver check, full gate bundle, Go/No-Go step summary |
 
 ---
 

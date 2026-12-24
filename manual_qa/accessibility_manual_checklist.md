@@ -1,6 +1,6 @@
 # WCAG 2.2 Level AA Manual Accessibility Checklist
 
-*Automated tools (`axe-core`, Lighthouse) catch ~30–40% of accessibility defects. This manual checklist covers the remaining human-verified WCAG 2.2 AA requirements before every UI release.*
+*Automated tools (`axe-core`, Lighthouse) find only part of the problems. This checklist covers what a person must judge, before every UI release.*
 
 | Application / Page(s) | Build / SHA | Browser + AT Combo | Tester | Date (UTC) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -65,7 +65,7 @@
 | # | Check | WCAG 2.2 SC | How to Verify | Status | Bug / Notes |
 | :---: | :--- | :--- | :--- | :---: | :--- |
 | 5.1 | **200% browser zoom** preserves all text, controls, and functionality | `1.4.4` (AA) | Zoom desktop `1280px` to `200%`; confirm no overlap, clipping, or hidden CTAs | `[ ]` | |
-| 5.2 | **Reflow at 320 CSS px** (400% zoom at 1280px) has zero 2D horizontal scrolling | `1.4.10` (AA) | Resize to `320px` (or `390×844` mobile); check `document.documentElement.scrollWidth` (`BasePage.expect_no_horizontal_overflow()`) | `[ ]` | |
+| 5.2 | **Reflow at 320 CSS px** (400% zoom at 1280px) has zero 2D horizontal scrolling | `1.4.10` (AA) | Resize to `320px` (or `390×844` mobile); check `document.documentElement.scrollWidth` | `[ ]` | |
 | 5.3 | Custom text spacing override causes no clipped/overlapping text | `1.4.12` (AA) | Apply line-height `1.5`, paragraph `2em`, letter-spacing `0.12em`, word-spacing `0.16em` | `[ ]` | |
 | 5.4 | Content works in both portrait and landscape orientations | `1.3.4` (AA) | Rotate mobile/tablet viewport `90°`; verify no locked orientation | `[ ]` | |
 

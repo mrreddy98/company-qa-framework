@@ -1,7 +1,7 @@
 id: kotlin
 name: Kotlin backend
 languages: [kotlin, java]
-versions: {supported: ["2.5"], tested: []}
+versions: {supported: ["2.5"], tested: ["2.5"]}
 app_types: [api, library]
 detect:
   contains:
@@ -20,4 +20,4 @@ alternatives:
 reports:
   junit: [build/test-results/**/*.xml]
   coverage: {format: jacoco, path: build/reports/kover/report.xml}
-verified: false # Maven Central could not be reached, so nothing here was run
+verified: true

@@ -49,4 +49,4 @@ class OrderTotalTest : FunSpec({
 
 **Maven:** use the [java](../java/README.md) build file with `kotlin-maven-plugin`, and JaCoCo instead of Kover.
 
-**Not run here:** Maven Central could not be reached. Release tags for Kotlin, Kover, JUnit, MockK and Kotest were checked on GitHub, not their packages.
+**Tested on GitHub runners:** Kotlin 2.5 on JDK 21 with Gradle.

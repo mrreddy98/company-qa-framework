@@ -1,7 +1,7 @@
 id: go
 name: Go
 languages: [go]
-versions: {supported: ["1.26", "1.27"], tested: ["1.27"]}
+versions: {supported: ["1.26", "1.27"], tested: ["1.26", "1.27"]}
 app_types: [api, library]
 detect:
   files: [go.mod]
@@ -25,4 +25,4 @@ alternatives:
 reports:
   junit: [reports/junit/*.xml]
   coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
-verified: true # with gotestsum 1.8.2 instead of 1.13.0; see the README
+verified: true

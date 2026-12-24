@@ -1,43 +1,31 @@
 ## Summary
-<!-- Briefly describe what changed and why. -->
+<!-- What changed, and why? -->
 
-- **Linked Issue / Ticket:** `Fixes #` / `Refs #`
-- **Requirement / RTM Link:** `REQ-XXX` (link updated `rtm_template.csv` or tracker row if applicable)
-- **Affected App / Module:** `[core / apps/<app> / manual_qa / docs / ci]`
+- **Ticket:** `Fixes #`
+- **Area:** `[rulebook / recipes/<id> / core / scripts / ci / docs / manual_qa]`
+- **Risk:** `Low` | `Medium` | `High`
+  <!-- Medium or High: link a feature test plan. -->
 
-## Change Type & Risk Level
-- **Type:** `feat` | `fix` | `test` | `refactor` | `perf` | `security` | `docs` | `ci` | `chore`
-- **Risk Level:** `Low` | `Medium` | `High` | `Critical`
-  <!-- Medium/High/Critical changes should link a Feature Test Plan issue. -->
-- **Feature Test Plan (if Medium+):** `[#issue or N/A]`
+## Evidence
+<!-- Tick what you ran. Paste the result or a link. Remove secrets and personal data. -->
+- [ ] `ruff check . && ruff format --check .`
+- [ ] `pytest`
+- [ ] Recipe changed: its example and `qa.py gate` ran, on version: `[ ]`
+- [ ] Checked by hand: `[steps and environment]`
 
-## Test Evidence
-<!-- Check all executed and attach CI links, concise summaries, or screenshots. -->
-- [ ] Lint & Format (`ruff check .`)
-- [ ] Unit / Core Self-Tests (`pytest -m "core or example"` / `make test-core`)
-- [ ] API / Contract / Schema Tests (`make test-api`)
-- [ ] Data-Driven Tests (`make test-ddt` / `make ddt-audit` XLSX diff)
-- [ ] Playwright E2E Smoke (`make test-smoke`)
-- [ ] Manual / Exploratory Verification (steps + env + screenshots/trace)
-- [ ] Non-Functional (Security / Load / WCAG 2.2 AA a11y — if applicable)
+> `[Result or links]`
 
-**Evidence / Artifact Links (Allure, JUnit, Trace Zip, Screenshots — redact secrets!):**
-> `[Paste links or concise test output summary]`
+## Checklist
+- [ ] New behaviour or fixed bug has a test that failed before the change
+- [ ] No fixed waits, no shared test data
+- [ ] No P0 or P1 test is skipped or quarantined; any other `[flaky]` test is in `quarantine.json`
+- [ ] No secrets, real people, or company applications
+- [ ] `verified` and `versions.tested` list only what really ran
+- [ ] `CHANGELOG.md` updated if users will notice
 
-## Quality, Security, PII & Flakiness Checkboxes
-- [ ] Tests live at the **lowest effective pyramid layer** (65% unit / 25% API+DDT / 10% E2E)
-- [ ] Zero blind sleeps (`time.sleep` / `wait_for_timeout`), zero shared mutable state, zero brittle CSS/XPath selectors
-- [ ] Any quarantined intermittent test uses `@pytest.mark.flaky` with an open `flaky_test.md` ticket (5-day SLA)
-- [ ] **Zero Real PII & Zero Secrets:** No `.env`, real emails, tokens, passwords, or API keys committed or logged
-- [ ] Seeded deterministic data (`TestDataFactory`) and `Decimal` `ROUND_HALF_UP` used where applicable
-- [ ] Documentation / RTM / `pytest.ini` markers updated if behavior or structure changed
-- [ ] Breaking changes / DB migrations / rollback steps noted below (or `N/A`)
+## Effect on apps
+<!-- Could an app that passes today fail after this? Say how to upgrade or go back. Otherwise write "None". -->
+None
 
-## Rollback / Migration Notes
-<!-- Describe rollback plan, feature flag, or write N/A. -->
-N/A
-
-## Reviewer Checklist
-- [ ] Acceptance criteria & edge cases (EP/BVA/negative/auth) adequately verified
-- [ ] No unaddressed Critical/High Semgrep or Trivy findings
-- [ ] Safe to merge under stage exit criteria (`docs/qa_strategy/RELEASE_READINESS_AND_KPIS.md`)
+## For the reviewer
+[Code review standards](https://github.com/mrreddy98/company-qa-framework/blob/main/docs/onboarding/CODE_REVIEW_STANDARDS.md)

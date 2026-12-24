@@ -1,7 +1,7 @@
 id: ruby
 name: Ruby
 languages: [ruby]
-versions: {supported: ["3.3", "3.4", "4.0"], tested: ["3.3"]}
+versions: {supported: ["3.3", "3.4", "4.0"], tested: ["3.3", "4.0"]}
 app_types: [api, library]
 detect:
   files: [Gemfile]
@@ -21,4 +21,4 @@ alternatives:
 reports:
   junit: [reports/junit/*.xml]
   coverage: {format: cobertura, path: reports/coverage/coverage.xml}
-verified: true # RSpec only; RuboCop was not run
+verified: true

@@ -160,6 +160,12 @@ jobs:
           read -ra categories <<< "$ONLY"
           python scripts/qa.py run "$EXAMPLE" --env local --only "${categories[@]}"
 
+      - name: Show what the Flutter formatter would change
+        if: ${{ failure() && matrix.recipe == 'flutter' }}
+        run: |
+          dart format "$EXAMPLE"
+          git diff -- "$EXAMPLE"
+
       # Takes the paths from recipe.yaml, so a wrong path there fails here.
       - name: Quality gate
         if: ${{ !cancelled() }}

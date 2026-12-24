@@ -43,4 +43,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 `QA_HOME` is the folder of this framework. For CI, copy `ci.yml`; for GitLab, Azure DevOps, Bitbucket or Jenkins, see [ci/](../../ci/README.md).
 
-**Tested here:** Rust 1.100 on Linux: Clippy, all tests and JUnit XML through cargo-nextest 0.9.154. **Coverage was not run**, because the `llvm-tools` component could not be downloaded, so the recipe is marked `verified: false`.
+**Tested on GitHub runners:** Rust on Linux: rustfmt, Clippy, tests, JUnit XML and coverage.

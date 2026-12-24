@@ -44,8 +44,8 @@ Stack not listed? Copy [`recipes/custom/`](../../recipes/custom/); see [Contribu
 | API that calls an LLM | `[api, data]` |
 | Scheduled job or queue worker | `api`: it has inputs, outputs and failures, only no screen |
 | Admin tool with five internal users | Same type, lower risk tier: see [rollout](ENTERPRISE_ROLLOUT.md#1-sort-apps-by-risk) |
-| Monorepo | Run `qa_plan.py` once per app folder |
+| Monorepo | Run `qa.py plan` on the root. It finds the apps inside and plans each one |
 
 ## Then
 
-Run `python scripts/qa_plan.py /path/to/app --type <type>` and continue at step 3 of [Start here](../START_HERE.md#3-copy-the-recipe).
+Run `python scripts/qa.py plan /path/to/app --type <type>` and continue at step 3 of [Start here](../START_HERE.md#3-copy-the-recipe).

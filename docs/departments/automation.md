@@ -1,6 +1,8 @@
-# Test automation (SDET)
+# Test automation
 
 **Mission:** tell a developer within minutes that a change broke something, and be right.
+
+**Who:** developers write and own the tests of their app. SDETs coach them, review, and maintain the recipes.
 
 **Owns:** `static`, `unit`, `component`, `integration`, `api`, `contract`, `e2e`, `visual`.
 
@@ -46,7 +48,7 @@ Commands for your stack are in `recipes/`. Case selection: [test design techniqu
 
 ## Exit criteria
 
-- [ ] `qa_gate.py` passes with the [rulebook gates](../../rulebook/rulebook.yaml).
+- [ ] `qa.py gate` passes with the [rulebook gates](../../rulebook/rulebook.yaml).
 - [ ] Every fixed bug has a test that failed before the fix.
 - [ ] Each P0 journey has at least one `[P0]` test.
 

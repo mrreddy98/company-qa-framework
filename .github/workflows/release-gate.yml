@@ -1,3 +1,4 @@
+# Releases of this framework. Apps use the release stage of scripts/qa.py in their own repository.
 name: Release Verification Gate
 
 on:
@@ -6,11 +7,6 @@ on:
       version_tag:
         description: "Release version tag (semver, e.g., v1.2.0)"
         required: true
-        type: string
-      target_app:
-        description: "Target app under apps/ (or 'core-only')"
-        required: false
-        default: "core-only"
         type: string
       signoff_owner:
         description: "QA Lead / Release Owner approving Go/No-Go review"
@@ -71,35 +67,13 @@ jobs:
       - name: Gate 3 — Styled Excel DDT Audit Workbook
         run: python scripts/run_ddt_audit.py
 
-      - name: Gate 4 — Optional Target App Verification
-        env:
-          TARGET_APP: ${{ inputs.target_app }}
-          APP_API__URL: ${{ vars.APP_API__URL || '' }}
-        run: |
-          if [ "$TARGET_APP" = "core-only" ]; then
-            echo "Release scoped to core-only framework verification."
-            exit 0
-          fi
-          if [ -z "$APP_API__URL" ]; then
-            echo "::warning::APP_API__URL not configured — record manual staging evidence in Go/No-Go checklist."
-            exit 0
-          fi
-          if [ -d "apps/$TARGET_APP" ]; then
-            pytest "apps/$TARGET_APP" -m "smoke and not flaky" \
-              --alluredir=allure-results \
-              --junitxml="reports/release/junit-${TARGET_APP}-smoke.xml"
-          else
-            echo "::error::App directory apps/$TARGET_APP does not exist."
-            exit 1
-          fi
-
-      - name: Gate 5 — Check quarantined @flaky count
+      - name: Gate 4 — Check quarantined @flaky count
         run: |
           FLAKY_COUNT=$(pytest --collect-only -q -m flaky 2>/dev/null | grep -c "::" || true)
           echo "Quarantined @flaky test count: $FLAKY_COUNT"
           echo "FLAKY_COUNT=$FLAKY_COUNT" >> "$GITHUB_ENV"
 
-      - name: Gate 6 — Generate Release CycloneDX SBOM
+      - name: Gate 5 — Generate Release CycloneDX SBOM
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "fs"
@@ -113,7 +87,6 @@ jobs:
         if: always()
         env:
           VERSION_TAG: ${{ inputs.version_tag }}
-          TARGET_APP: ${{ inputs.target_app }}
           SIGNOFF_OWNER: ${{ inputs.signoff_owner }}
         run: |
           {
@@ -121,7 +94,6 @@ jobs:
             echo ""
             echo "| Field | Value |"
             echo "| :--- | :--- |"
-            echo "| Target Scope | \`${TARGET_APP}\` |"
             echo "| Commit SHA | \`${GITHUB_SHA}\` |"
             echo "| Quarantined \`@flaky\` Count | \`${FLAKY_COUNT:-0}\` |"
             echo "| Release Sign-off Owner | ${SIGNOFF_OWNER} |"
@@ -129,7 +101,7 @@ jobs:
             echo "### Go / No-Go Checklist (Required Before Production Tag/Deploy)"
             echo "- [ ] Zero open P0/P1 defects in target release scope."
             echo "- [ ] Zero unresolved Critical/High findings in Trivy / Semgrep / Secret scan."
-            echo "- [ ] Quarantined \`@flaky\` items reviewed (none blocking P0/P1 without written waiver)."
+            echo "- [ ] Quarantined \`@flaky\` items reviewed (none is P0 or P1)."
             echo "- [ ] DDT Audit Workbook (\`reports/ddt/test_results.xlsx\`) reviewed & archived."
             echo "- [ ] CycloneDX SBOM (\`reports/release/sbom.cdx.json\`) archived."
             echo "- [ ] Performance / load baseline & rollback plan verified for target service."

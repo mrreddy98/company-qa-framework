@@ -21,4 +21,4 @@ alternatives:
 reports:
   junit: [reports/junit/*.xml]
   coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
-verified: true # PHPUnit only; PHPStan was not run
+verified: true

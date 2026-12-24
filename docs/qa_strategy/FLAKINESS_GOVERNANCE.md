@@ -3,92 +3,85 @@
 | Field | Value |
 | :--- | :--- |
 | **Document ID** | `QA-STRAT-003` |
-| **Version** | `1.0.0` |
-| **Status** | `Approved Baseline` |
-| **Flake Budget** | `< 1.0%` across blocking CI suites |
-| **Fix-or-Delete SLA** | `5 business days` from quarantine |
-| **Pytest Marker** | `@pytest.mark.flaky` (configured in `pytest.ini`) |
-| **Quarantine Ticket** | `.github/ISSUE_TEMPLATE/flaky_test.md` |
+| **Version** | `2.0.0` |
+| **Limit** | `max_flake_rate` in [`rulebook.yaml`](../../rulebook/rulebook.yaml) |
+| **Deadline** | Fix or delete within 5 business days |
+| **Ticket** | [`flaky_test.md`](../../.github/ISSUE_TEMPLATE/flaky_test.md) |
+
+A flaky test passes and fails on the same code. Treat it as broken: people stop believing red builds, and real bugs slip through. We never hide it with more retries.
 
 ---
 
-## 1. Why Flakiness Is Treated as a Build Defect
+## 1. Rules
 
-A single flaky test erodes trust in CI, trains engineers to blindly re-run red builds, masks real regressions, and burns runner compute. Under this policy, **intermittent tests are never ignored and never "fixed" with infinite retries.**
-
----
-
-## 2. Flake Budget & Measurement
-
-$$\text{Flake Rate (\%)} = \frac{\text{Tests exhibiting both PASS and FAIL on identical commit SHA}}{\text{Total unique test executions in rolling 7-day window}} \times 100$$
-
-| Suite Tier | Target Flake Rate | Warning Threshold | Action on Breach |
-| :--- | :---: | :---: | :--- |
-| **PR Gate (`core`, `unit`, inline `ddt`)** | `0.0%` | `> 0.2%` | Immediate quarantine + owner ping within same business day |
-| **Merge Gate (`api`, `smoke`, external `ddt`)** | `< 0.5%` | `≥ 0.5%` | Quarantine offending tests; freeze non-essential test additions in module |
-| **Nightly / Full E2E (`e2e`, `regression`, `concurrency`)** | `< 1.0%` | `≥ 1.0%` | Release gate flagged **AMBER**; mandatory flake-burn-down sprint priority |
-
-*Retries policy:* Blocking suites allow at most **1 diagnostic rerun** for reporting flake detection — never to silently turn a failing P0 security/auth/payment check green without flagging it as flaky.
+1. **P0 and P1 tests can never be quarantined.** Fix them now, or fix the product. The gate fails if one is marked flaky or skipped.
+2. A flaky P2 to P4 test may be quarantined for at most 5 business days.
+3. Every quarantined test has an entry with an owner and an end date in the app's `quarantine.json`. Without it, or after the date, the gate fails.
+4. The quarantined share of all tests stays within the rulebook limit. One test is always allowed, so small apps are not blocked.
+5. Quarantined tests do not count in the pass rate. All others must pass.
+6. A test that passes only after a retry is shown as a warning in the gate report. Treat it as flaky.
 
 ---
 
-## 3. Detection Rules
+## 2. How to spot one
 
-A test is classified as **flaky** when any of the following occurs:
-1. **Same-SHA Divergence:** Fails on run 1 and passes on retry (or vice versa) with zero code, data, or dependency change.
-2. **Repeated Nightly Oscillation:** Switches between `PASS` and `FAIL` ≥ 2 times within 14 rolling runs.
-3. **Parallelism Sensitivity:** Passes sequentially (`-n 0`) but fails intermittently under parallel workers (`pytest -n auto`).
-4. **Order Dependence:** Passes in isolation but fails when executed after another test (or vice versa).
+- It fails, then passes, with no change to code, data or dependencies.
+- It passes alone, but fails with others or in another order.
+- It passes one at a time, but fails in parallel.
+- It changes between pass and fail in the nightly runs.
+
+First ask: **is the product flaky, not the test?** A race condition in the app looks exactly like this. If so, open a bug, not a quarantine.
 
 ---
 
-## 4. `@flaky` Quarantine Workflow (5-Business-Day SLA)
+## 3. Quarantine steps
 
 ```mermaid
 flowchart LR
-    D["Flaky Test Detected"] --> Q["1. Quarantine PR<br/>Add @pytest.mark.flaky(reason=...)<br/>+ open flaky_test.md ticket"]
-    Q --> N["2. Non-Blocking Nightly Lane<br/>Excluded from blocking PR/Merge<br/>(`-m 'not flaky'`)"]
-    N --> F{"3. Fix or Delete<br/>within 5 business days"}
-    F -- "Root cause fixed" --> V["4. Re-Entry Proof<br/>10/10 consecutive green runs<br/>(parallel where applicable)"]
-    V --> P["5. Promote Back<br/>Remove @flaky marker & close ticket"]
-    F -- "Redundant / low value" --> R["Delete Test & Document<br/>Cover risk at lower pyramid layer"]
-    F -- "SLA Breached (Day 6+)" --> E["Escalate to EM/QA Lead<br/>Default action: delete or block team PRs"]
+    D["Flaky test found"] --> P{"P0 or P1?"}
+    P -- yes --> X["Fix now"]
+    P -- no --> Q["Label it, open a ticket,<br/>add a quarantine.json entry"]
+    Q --> F{"Within 5 business days"}
+    F -- fixed --> V["Passes 10 times in a row,<br/>remove label and entry"]
+    F -- not worth it --> R["Delete it, cover the risk<br/>at a lower level"]
+    F -- neither --> E["Gate fails;<br/>engineering manager and QA lead decide"]
 ```
 
-### Step-by-Step Procedure
-1. **Open a quarantine ticket** using [`.github/ISSUE_TEMPLATE/flaky_test.md`](../../.github/ISSUE_TEMPLATE/flaky_test.md). Populate: test node ID, flake rate, Allure/Playwright trace URL, suspected root cause, assigned owner, and hard due date (**+5 business days**).
-2. **Mark the test in code** (never skip silently or comment it out):
-   ```python
-   @pytest.mark.flaky  # Quarantine: #<issue-id> | Owner: @handle | Due: YYYY-MM-DD
-   def test_example_async_flow(...):
-       ...
+1. **Open a ticket** with the failing runs and an owner.
+2. **Label the test** `[flaky]` in its name. This works in every language. Some recipes, such as [Python](../../recipes/python/README.md), add the label from a marker.
+3. **Add an entry** to `quarantine.json` in the app. Copy `test_id` exactly as the gate report prints it:
+
+   ```json
+   {
+     "entries": [
+       {
+         "test_id": "<id from the gate report>",
+         "owner": "@team-orders",
+         "reason": "Toast closes before the check; ticket 123",
+         "quarantined_on": "2027-01-11",
+         "expires_on": "2027-01-18"
+       }
+     ]
+   }
    ```
-3. **Verify lane routing:** Blocking commands in `Makefile` already exclude quarantined tests via `-m "api and not flaky"`, `-m "e2e and not flaky"`, and `-m "smoke and not flaky"`. The nightly quarantine job runs `-m flaky` non-blockingly to collect reproduction traces.
-4. **Fix or delete within 5 business days:**
-   - **Fix:** Remove the root cause (not by inflating timeouts blindly or adding `time.sleep()`).
-   - **Delete:** If the test duplicates unit/API coverage or tests an obsolete flow, delete it cleanly and verify RTM coverage remains intact.
-5. **Re-entry verification (Un-quarantine):** Pass **10 consecutive runs** (including `-n auto` parallel execution for API/DDT suites) with zero failures before removing `@pytest.mark.flaky`. Close the ticket with the root-cause label (`rca:flaky` / `rca:test-bug` / `rca:env-data-issue`).
 
-### SLA Escalation
-
-| Business Day | Status | Required Action |
-| :---: | :--- | :--- |
-| **Day 0** | Quarantined | Ticket opened, `@flaky` PR merged, owner confirmed. |
-| **Day 3** | Reminder | Automated/QA Lead ping in team channel requesting root-cause update. |
-| **Day 5** | Due | Fix PR ready or deletion decision documented. |
-| **Day 6+** | **SLA Breach** | Escalated to Engineering Manager & QA Lead. Quarantined P0/P1 tests become **release-readiness warnings**; stale P2/P3 tests are **auto-deleted** or moved back to engineering sprint top priority. |
+4. **Find the cause** with the table below. Keep running the test, so you collect evidence.
+5. **Finish:** ten passes in a row, in parallel if it normally runs that way. Then remove the label and the entry, and close the ticket with a [cause label](DEFECT_LIFECYCLE_AND_SLA.md#4-root-cause-taxonomy).
 
 ---
 
-## 5. Common Root Causes & Engineering Bans
+## 4. Usual causes
 
-| Banned Practice | Why It Causes Flakes | Approved Replacement in `company-qa-framework` |
+| Banned | Why it fails at random | Do this |
 | :--- | :--- | :--- |
-| `time.sleep(N)` / `page.wait_for_timeout(N)` | Too short under CI load; wastes time when fast | `BasePage.expect_visible()`, `BasePage.expect_text()`, `BasePage.wait_for_api_response()` (`core/ui/base_page.py`), explicit polling with deadline for async APIs |
-| Shared mutable users / fixed emails / hardcoded IDs | Parallel CI workers overwrite or delete each other's state | `unique_run_tag()` and per-test synthetic fixtures (`core/fakers.py`) |
-| Unseeded `random` / `Faker()` / system clock assumptions | Non-reproducible inputs, midnight/DST rollover failures | `TestDataFactory(seed=...)`, explicit UTC timestamps (`datetime.now(UTC)`), frozen clocks |
-| Brittle CSS/XPath selectors (`div > span:nth-child(4)`) | Breaks on minor layout/style tweaks | Semantic accessible locators: `get_by_role`, `get_by_label`, `get_by_test_id` |
-| Test execution order coupling (`test_02` relies on `test_01`) | Breaks under `-n auto`, filtering, or rerun | Independent API-first setup & isolated assertions per test |
-| Live third-party / production API dependencies | Rate limits, network blips, external outages | Mock/stub external boundaries (WireMock/MSW/respx) in PR/Merge; test real sandbox only in dedicated nightly contract job |
-| Floating-point currency assertions (`0.1 + 0.2 == 0.3`) | Binary float rounding drift | `round_money()` with `Decimal` and `ROUND_HALF_UP` (`core/fakers.py`) |
-| Silent `try/except pass` or blanket retry loops | Hides genuine product bugs and masks regressions | Fail fast with actionable diagnostic diff & Allure/trace artifacts |
+| Fixed wait, such as `sleep(2)` | Too short on a busy machine | Wait for the thing itself: text visible, response received, job done |
+| Shared user, fixed email or ID | Parallel tests change each other's data | Each test creates its own data with a unique name |
+| Random data without a seed | You cannot repeat the failure | Set and print the seed |
+| Real clock | Breaks at midnight or at a clock change | Pass the time in, or freeze it. Use UTC |
+| Selectors tied to layout | Break with any restyle | Find elements by role, label or test ID |
+| Test 2 needs test 1 | Breaks when run alone or in parallel | Each test sets up what it needs |
+| Real third-party service | Slow, limited or down | Use a stub; test the real sandbox at night |
+| Money in floats | Rounding differs | Use decimals or whole cents |
+| Catch and ignore errors | Hides real bugs | Let it fail with a clear message |
+
+Our Python helpers for this are in `core/fakers.py` (unique names, seeded data, rounding) and `core/ui/base_page.py` (waits).

@@ -1,7 +1,7 @@
 id: dotnet
 name: .NET
 languages: [csharp, fsharp]
-versions: {supported: ["10", "11"], tested: []}
+versions: {supported: ["10", "11"], tested: ["10"]}
 app_types: [api, library, desktop]
 detect:
   files: ["*.sln", "*.slnx"]
@@ -23,4 +23,4 @@ alternatives:
 reports:
   junit: [reports/unit.xml]
   coverage: {format: cobertura, path: "reports/coverage.cobertura*.xml"} # Coverlet adds the time to the name
-verified: false # no .NET SDK was available, so nothing here was run
+verified: true

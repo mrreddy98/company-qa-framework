@@ -39,4 +39,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 **Minitest** is fine too: add `minitest-reporters` with its JUnit reporter, and name the command in `qa.yaml`.
 
-**Tested here:** Ruby 3.3 on Linux with RSpec 3.13.2, rspec_junit_formatter 0.8.0, SimpleCov 1.3.3 and simplecov-cobertura 4.0.0. RubyGems could not be reached: these came from their Git tags, so `bundle install`, the lock file and RuboCop are unproven.
+**Tested on GitHub runners:** Ruby 3.3 and 4.0 with RSpec and RuboCop.

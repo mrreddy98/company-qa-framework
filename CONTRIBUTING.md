@@ -8,7 +8,7 @@ Follow [Day 1 setup](docs/onboarding/DAY_1_DEVELOPER_SETUP.md). Then check that 
 
 ```bash
 make lint
-make test-core
+pytest
 ```
 
 ## Make a change
@@ -21,7 +21,7 @@ make test-core
 
 Commit messages start with a type: `feat:`, `fix:`, `docs:`, `test:`, `ci:` or `chore:`. Reviewers use the [code review standards](docs/onboarding/CODE_REVIEW_STANDARDS.md).
 
-**This repo is public.** No secrets, real people, customer data, internal addresses or product names. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+**This repo is public.** No secrets, real people, customer data, internal addresses, product names or company applications. An app's tests stay in its own repository. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Where things go
 
@@ -29,9 +29,10 @@ Commit messages start with a type: `feat:`, `fix:`, `docs:`, `test:`, `ci:` or `
 | :--- | :--- | :--- |
 | What every app must test, or a gate value | `rulebook/rulebook.yaml` | Needs QA lead and architect approval. Stricter is a major version |
 | How to test one stack | `recipes/<id>/` | See below |
+| What may run in an environment | `rulebook/environments.yaml` | Production stays read-only |
 | The recipe format | `rulebook/CONTRACT.md` | All recipes must still be valid |
-| A manual check | `manual_qa/` | Give it an expected result and evidence. `qa_plan.py` finds a checklist by the category key in its file name, such as `pwa_offline_checklist.md` |
-| CI for a Git host | `ci/` or `recipes/<id>/ci.yml` | Keep it thin; the logic stays in `scripts/qa_gate.py` |
+| A manual check | `manual_qa/` | Give it an expected result and evidence. `qa.py plan` finds a checklist by the category key in its file name, such as `pwa_offline_checklist.md` |
+| CI for a Git host | `ci/` or `recipes/<id>/ci.yml` | Keep it thin; the logic stays in `scripts/qa.py` |
 | A big design choice | `docs/adr/` | New numbered file; never rewrite an old decision |
 
 A new rulebook category also needs a department, a row in the [department table](docs/departments/README.md#every-category-its-owner-and-its-checklist), and a checklist if a person does it.
@@ -50,11 +51,11 @@ For a language or framework that is not in `recipes/`. The full format is in the
    - `alternatives` lists other tools that also work, so teams keep their choice.
 3. **Get the reports out.** Tests must write JUnit XML. Coverage must be lcov, Cobertura or JaCoCo. Most runners have an option or a converter; if not, write a small script and keep it in the recipe.
 4. **Build `example/`.** Keep it tiny. Include one `[P0]` test, one boundary test and one error test. No network needed.
-5. **Prove it.** Run the example and pass the reports to `scripts/qa_gate.py`. Then break the code and check that the gate fails.
+5. **Prove it.** Run the example and pass the reports to `python scripts/qa.py gate`. Then break the code and check that the gate fails.
 6. **Be honest in `recipe.yaml`.** `verified: true` only if step 5 really ran. `versions.tested` lists only versions you ran.
 7. **Write `README.md`, one page:** install, run, first test, common mistakes. Ask someone who does not know the stack to follow it.
 8. **Add `ci.yml`,** with pinned action versions and `permissions: contents: read`.
-9. **Check detection:** `python scripts/qa_plan.py recipes/<id>/example --type <type>` must choose your recipe.
+9. **Check detection:** `python scripts/qa.py plan recipes/<id>/example --type <type>` must choose your recipe.
 10. Add it to the [project selection table](docs/reference/PROJECT_SELECTION.md#from-type-to-recipe) and the changelog.
 
 ## Writing style

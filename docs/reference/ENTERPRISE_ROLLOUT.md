@@ -22,25 +22,21 @@ The gate is never lowered. You decide **when it starts to block**.
 
 | Stage | Example timing | CI behaviour | Leave this stage when |
 | :--- | :--- | :--- | :--- |
-| **See** | Weeks 1–2 | `qa_gate.py` runs and reports. Its job is not a required check | Reports arrive on every pull request |
-| **Hold** | Weeks 3–6 | Two required checks: `qa_gate.py` for test results, and coverage of **changed lines** ≥ 80% | Every P0 journey has a `[P0]` test |
-| **Climb** | Until the agreed date | As Hold, plus total coverage may not fall | Total coverage reaches the rulebook value |
-| **Enforce** | From then on | `qa_gate.py` is a required check | – |
+| **See** | Weeks 1–2 | `qa.py gate` runs and reports. Its job is not a required check | Reports arrive on every pull request |
+| **Hold** | Weeks 3–6 | The gate is required, without total coverage. Reviewers ask for tests on every **changed** line | Every P0 journey has a `[P0]` test |
+| **Climb** | Until the agreed date | As Hold, plus total coverage may not fall | Total coverage and all required categories meet the rulebook |
+| **Enforce** | From then on | The full gate is required, with `--app . --stage …` and `--coverage …` | – |
 
-In Hold and Climb, run the gate without the total coverage check. The reason is printed in every report, so nobody forgets it:
-
-```bash
-python scripts/qa_gate.py --junit "out/junit.xml" \
-  --no-coverage "existing app; changed lines are checked instead, until 2027-06-30"
-```
-
-**The ratchet:** save today's coverage in a file. CI fails if the new number is lower; when it is higher, update the file. An app at 22% that only adds tested code keeps improving, and nobody has to stop for a month to write tests for old code.
-
-For changed lines, a tool such as [diff-cover](https://pypi.org/project/diff-cover/) reads lcov, Cobertura and JaCoCo:
+The command for Hold and Climb. The reason is printed in every report, so nobody forgets it:
 
 ```bash
-diff-cover coverage/lcov.info --compare-branch=origin/main --fail-under=80
+python "$QA_HOME/scripts/qa.py" gate --junit "reports/junit/*.xml" \
+  --no-coverage "existing app; coverage is climbing, full gate from 2027-06-30"
 ```
+
+**The ratchet:** write today's coverage in a file in the app, for example 22%. CI fails if a new run is lower; when it is higher, update the file. This is a small check in your own pipeline; `qa.py` does not do it for you. Coverage rises with normal work, and nobody has to stop for a month to test old code.
+
+Optional: a tool that measures only the changed lines, such as [diff-cover](https://pypi.org/project/diff-cover/), can do the reviewer's part.
 
 For old code, do not chase the percentage. Test P0 journeys through the API or UI first. Then add unit tests wherever you change something.
 
@@ -48,7 +44,7 @@ Agree the Enforce date in writing at the start. "See" without an end date become
 
 ## 3. Waivers
 
-A waiver skips one **category** for a limited time. It lives in the app's `qa.yaml`, so every reviewer sees it. An expired waiver counts as a gap.
+A waiver skips one **category** for a limited time. It never excuses a failing test. It lives in the app's `qa.yaml`, so every reviewer sees it. An expired waiver counts as a gap.
 
 ```yaml
 waivers:
@@ -107,7 +103,7 @@ The framework follows [Semantic Versioning](https://semver.org/). Changes are li
 
 ```bash
 git clone --depth 1 --branch <tag> <framework-repo-url> .qa
-python .qa/scripts/qa_gate.py --help
+python .qa/scripts/qa.py plan .
 ```
 
 **Upgrade** in a normal pull request: read the changelog, change the pin, look at the gate result, merge. Suggested pace: patch and minor versions within a quarter, major versions within two.

@@ -1,70 +1,64 @@
-# Code Review Standards & PR Checklist
+# Code Review Standards
 
-Use this checklist when reviewing pull requests across `core/`, `apps/`, DDT CSV matrices, and Playwright Page Objects.
-
----
-
-## 1. Universal Hygiene (Every PR)
-
-- [ ] **No secrets or real `.env` data:** Zero tokens, passwords, real customer emails, or prod hostnames committed.
-- [ ] **No `stock`-specific or internal prod coupling:** Framework remains strictly black-box with zero DB drivers or product source imports.
-- [ ] **Lint & format green:** `ruff check .` and `ruff format --check .` pass cleanly with zero `# noqa` shortcuts unless justified.
-- [ ] **Strict dependency direction:**
-  - `core/` imports nothing from `fixtures/`, `apps/`, `examples/`, or `scripts/`.
-  - `apps/<app_a>/` imports nothing from `apps/<app_b>/`.
-- [ ] **No `time.sleep()` in tests or Page Objects:** Use Playwright auto-waiting `expect(...)`, `wait_for_api_response()`, or deterministic polling with explicit timeout & error message.
-- [ ] **No `verify=False` / disabled TLS** outside `QA_ENV=local` fixture defaults.
-- [ ] **Proper pytest markers:** Every new test carries valid registered markers (`smoke`, `regression`, `api`, `e2e`, `ddt`, `security`, `concurrency`, `core`).
-- [ ] **Flaky quarantine compliance:** Any newly added `@pytest.mark.flaky` marker includes a tracked issue ID, reason, and 5-business-day SLA date (see [`ADR-006`](../adr/ADR-006-flaky-test-quarantine-sla.md)).
+Section 1 is for **tests of any app, in any language**. Sections 2 to 4 are for this repository and for suites that use our Python helpers.
 
 ---
 
-## 2. Reviewing `core/` & `fixtures/` Changes (`@company/sdet-core`)
+## 1. Every pull request with tests
 
-- [ ] **100% app-agnostic:** Changes contain no business logic specific to any single product.
-- [ ] **Offline unit test coverage:** New behavior is covered in `tests_self/` using `httpx.MockTransport` or pure unit tests — zero network calls required.
-- [ ] **Backward compatibility:** Public signatures in `BaseClient`, `BasePage`, `FrameworkSettings`, and `core/ddt/` remain backward-compatible or include coordinated updates and migration notes.
-- [ ] **Secret redaction intact:** Logger changes preserve `SecretRedactingFormatter`; HTTP hooks log metadata only (never headers or bodies).
-- [ ] **Optional dependencies preserved:** `core/` does not require `playwright` or `locust` at import time.
+**Do the tests protect anything?**
 
----
+- [ ] A new rule or bug fix has a test that fails without the change.
+- [ ] Tests check the result and the side effect, not only "no error" or status 200.
+- [ ] Limits, wrong input and missing rights are covered, not only the happy path.
+- [ ] Each check sits at the lowest level that can catch the bug.
+- [ ] The most important journeys carry `[P0]` or `[P1]`.
 
-## 3. Reviewing `apps/<app>/` API Clients, Schemas & Tests
+**Will they stay reliable?**
 
-- [ ] **Routes centralized:** All endpoint paths live in `apps/<app>/routes.py` (`APIRoutes(str, Enum)`).
-- [ ] **Typed Pydantic v2 schemas:** Monetary values use `Decimal` (not `float`); unexpected status codes and error schemas are validated.
-- [ ] **Allure observability:** Client methods carry descriptive `@allure.step(...)` annotations.
-- [ ] **No assertion swallowed:** Tests assert HTTP status, response contract, business invariants, and relevant side effects (not merely `assert res.status_code == 200`).
-- [ ] **Parallel-safe test data:** Unique Faker/UUID identifiers ensure safe execution under `pytest -n auto`.
-- [ ] **Negative & RBAC coverage:** Features with auth/state transitions test unauthenticated (`401`), unauthorized (`403`), invalid input (`400`/`422`), and missing resource (`404`).
+- [ ] No fixed waits. No test needs another test, a fixed order or shared data.
+- [ ] Elements are found by role, label or test ID, not by layout.
+- [ ] A test labelled `[flaky]` is not P0 or P1, and has an entry in `quarantine.json`: [rules](../qa_strategy/FLAKINESS_GOVERNANCE.md).
 
----
+**Is it safe?**
 
-## 4. Reviewing DDT CSV Matrices (`apps/<app>/data/*.csv` & `examples/data/*.csv`)
+- [ ] No secrets, real people, customer data or production addresses.
+- [ ] Certificate checks stay on outside `local`.
+- [ ] A test marked safe for production only reads.
 
-- [ ] **CSV committed, NOT `.xlsx`:** Styled Excel workbooks are generated artifacts under `reports/` (see [`ADR-004`](../adr/ADR-004-csv-source-of-truth-xlsx-audit.md)).
-- [ ] **UTF-8 encoding, clean headers:** Column names match expected loader schema (no accidental BOM or trailing spaces in headers).
-- [ ] **Raw inputs preserved:** Leading/trailing whitespace, Unicode, emoji, boundary numbers, SQLi/XSS payloads are intentional and unaltered.
-- [ ] **Pre-declared expected outcomes:** `expected_status`, `expected_total`, `expected_error` reflect PRD/spec rules — **not** blindly copied from failing SUT output.
-- [ ] **Traceability filled:** Every row carries a meaningful `test_id`, `req_id`, `category`, `technique` (e.g., BVA, EP, Security, Negative), and `priority` (`P0`–`P3`).
-- [ ] **Audit run passes:** `scripts/run_ddt_audit.py` (or the app DDT runner) executes cleanly with readable `diff_notes`.
+**Were the rules changed quietly?** Read these files as carefully as code:
+
+- [ ] `qa.yaml`: no required test was removed; each waiver has a reason, an approver and an end date.
+- [ ] CI files: the gate still runs and is still required.
+- [ ] Expected values were changed because the rule changed, not to make a test pass.
 
 ---
 
-## 5. Reviewing Playwright Page Objects (`apps/<app>/pages/*.py`) & E2E Specs
+## 2. Changes to this framework
 
-- [ ] **API-first setup:** Preconditions (users, auth, seed records) are created via `client.py` instead of clicking through unrelated UI forms (see [`ADR-003`](../adr/ADR-003-api-first-e2e-data-setup.md)).
-- [ ] **Semantic locators only:** Prefer `get_by_role`, `get_by_label`, `get_by_placeholder`, or `get_by_test_id`. Reject fragile deep CSS (`div > div:nth-child(4) > span`) or absolute XPath.
-- [ ] **No assertions inside Page Object constructors or raw click helpers** unless clearly named `expect_*`.
-- [ ] **Uses `traced_page` fixture** so failures automatically capture screenshots and Playwright traces into Allure.
-- [ ] **Minimal E2E footprint:** E2E tests focus strictly on critical end-to-end user journeys; combinatorial matrix testing belongs in `tests/api/` or `tests/ddt/`.
-- [ ] **Clean teardown:** Synthetic records created during the test are cleaned up or uniquely isolated.
+- [ ] No application's name, code, data or address: [contract](../../rulebook/CONTRACT.md#no-company-applications-in-this-repository).
+- [ ] `core/` imports nothing from `fixtures/`, `apps/`, `examples/` or `scripts/`, and works without `playwright` and `locust`.
+- [ ] New behaviour has a test in `tests_self/` that needs no network.
+- [ ] Public functions stay compatible, or the [changelog](../../CHANGELOG.md) says what to change.
+- [ ] Logs still hide secrets. HTTP logs hold no headers or bodies.
+- [ ] A recipe says `verified: true` only if its example really ran.
+- [ ] `ruff check .` and `ruff format --check .` pass.
 
 ---
 
-## 6. Reviewing CI/CD Workflows & Security Configs (`@company/platform-arch`, `@company/security`)
+## 3. Suites that use our Python helpers
 
-- [ ] **Pinned action versions:** Real release tags (or full SHAs) — zero `@master` or `@main`.
-- [ ] **Explicit `permissions:` block:** Least-privilege (`contents: read` by default).
-- [ ] **Graceful optional jobs:** Workflows pass cleanly on PRs when external live app URLs or optional secrets are not configured.
-- [ ] **No secret echoing:** Never print `${{ secrets.* }}` or dump `env` in CI steps.
+- [ ] Paths are in `routes.py`; no address is written in a test.
+- [ ] Money is `Decimal`, never `float`.
+- [ ] Preconditions are created through the API client, not through the screen.
+- [ ] Page objects hold actions; checks stay in the tests or in methods named `expect_*`.
+- [ ] CSV is committed, generated `.xlsx` is not ([ADR-004](../adr/ADR-004-csv-source-of-truth-xlsx-audit.md)). Expected values come from the spec, not from the output.
+- [ ] New markers are registered in `pytest.ini`.
+
+---
+
+## 4. Workflows
+
+- [ ] Actions are pinned; a full commit SHA is best.
+- [ ] `permissions:` is as small as possible.
+- [ ] No step prints secrets. Jobs that run code from forks get none.

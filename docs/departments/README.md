@@ -15,7 +15,7 @@ A department is a **responsibility**, not a team you must hire. Each one owns ca
 
 ## Every category, its owner and its checklist
 
-Whether a category is required depends on your app type. `qa_plan.py` tells you.
+Whether a category is required depends on your app type. `qa.py plan` tells you.
 
 | Category | Department | Method | Manual checklist |
 | :--- | :--- | :--- | :--- |

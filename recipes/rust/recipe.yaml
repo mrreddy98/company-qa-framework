@@ -21,4 +21,4 @@ alternatives:
 reports:
   junit: [target/nextest/ci/junit.xml]
   coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
-verified: false # tests and JUnit XML ran; coverage could not run, see the README
+verified: true

@@ -12,7 +12,7 @@
 | **Application / Product** | `[Application Name]` |
 | **Release / Milestone** | `[vX.Y.Z / Sprint NN]` |
 | **Author (QA Lead)** | `[Name]` |
-| **Reviewers** | `[Eng Lead, PM/PO, SDET Lead, Security/SRE]` |
+| **Reviewers** | `[Eng Lead, PM/PO, Security/SRE]` |
 | **Status** | `Draft / In Review / Approved / Archived` |
 | **Linked Strategy** | [`docs/qa_strategy/MASTER_TEST_STRATEGY.md`](../docs/qa_strategy/MASTER_TEST_STRATEGY.md) |
 | **Linked RTM** | `[Link to populated rtm_template.csv / tracker view]` |
@@ -46,18 +46,15 @@ Explicitly list items **not** tested in this cycle and why (reduces ambiguity du
 
 ---
 
-## 4. Test Approach & Pyramid Split
+## 4. Test Approach
 
-Align with the company **65% Unit / 25% API+Contract+DDT / 10% E2E+Manual** target:
+Paste the output of `python scripts/qa.py plan /path/to/app`. It lists every category, its command or checklist, and the gaps. Then add what it cannot know:
 
-- **Unit & Component (65%):** `[Scope, coverage expectations, mutation target > 75% on critical domain modules]`
-- **API, Contract & DDT (25%):** `[Endpoints, Pydantic/JSON Schema checks, inline parametrize vs CSV/XLSX DDT suites, RBAC/negative probes, concurrency/idempotency]`
-- **Web E2E & Exploratory (10%):** `[Critical P0/P1 Playwright POM flows with API-first setup; 45–60 min exploratory charter]`
-- **Non-Functional Testing:**
-  - Security: `[Semgrep SAST, Trivy SCA, OWASP ZAP/Nuclei DAST, auth/IDOR/SQLi/XSS]`
-  - Performance/Load: `[k6/Locust script path, target VUs/RPS, p95/p99 SLOs]`
-  - Accessibility: `[Automated axe-core + manual_qa/accessibility_manual_checklist.md]`
-  - Compatibility / i18n: `[Browsers, viewports, Unicode/currency/timezone checks]`
+- **Highest risks, and the test that covers each one:** `[e.g. double payment: P0 API test]`
+- **Tools that differ from the recipe:** `[as in qa.yaml]`
+- **Waivers:** `[category, reason, approver, end date]`
+- **Speed targets:** `[action, p95, peak load]`
+- **Manual checklists for this release:** `[names and testers]`
 
 ### Test Suspension & Resumption Criteria
 - **Suspend testing if:** Staging build fails smoke health check, P0 blocker prevents core login/navigation, environment/DB corruption invalidates results, or real PII/secret leak is discovered.
@@ -69,17 +66,20 @@ Align with the company **65% Unit / 25% API+Contract+DDT / 10% E2E+Manual** targ
 
 | Environment | URL / Namespace | Purpose | Data Policy | Owner |
 | :--- | :--- | :--- | :--- | :--- |
-| **Local / Ephemeral PR** | `localhost` / ephemeral container | Dev unit, lint, inline DDT | Synthetic (`TestDataFactory`) | Dev / CI |
-| **QA / Integration** | `[URL]` | API, contract, external DDT, smoke | Namespaced `qa_*` synthetic | DevOps / SDET |
-| **Staging (Prod Parity)** | `[URL]` | Full E2E, load, DAST, a11y, UAT | Synthetic rolling 30-day snapshot | DevOps / QA |
+| **`local`** | `localhost` | While coding, before every push | Made up | Developer |
+| **`dev`** | `[URL]` | Every pull request and merge | Made up, removed afterwards | Developers |
+| **`staging`** | `[URL]` | Nightly, release, UAT | Made up or masked | QA lead |
+| **`prod`** | `[URL]` | Read-only smoke test after deploy | One read-only test account | Person on watch |
 
-**Supported Client Matrix**
+What may run where: [`environments.yaml`](../rulebook/environments.yaml).
+
+**Supported clients.** The rows are examples; choose yours with the [compatibility matrix](compatibility_matrix.md)
 | Platform / OS | Browser / Client | Viewport(s) | Coverage |
 | :--- | :--- | :--- | :--- |
 | Linux / Windows | Chrome (latest, latest−1) | `1440×900`, `1280×720` | Automated + Manual |
 | macOS | Safari / WebKit (latest) | `1440×900` | Nightly + RC Spot-check |
 | Windows / macOS | Firefox (latest) | `1440×900` | Nightly |
-| Mobile (iOS/Android) | Safari / Chrome Mobile | `390×844` | Responsive Playwright + Manual |
+| Mobile (iOS/Android) | Safari / Chrome Mobile | `390×844` | Automated + Manual |
 | Tablet | Safari / Chrome | `768×1024` | RC Spot-check |
 
 ---
@@ -89,7 +89,7 @@ Align with the company **65% Unit / 25% API+Contract+DDT / 10% E2E+Manual** targ
 Confirm adherence to [`docs/qa_strategy/TEST_DATA_MANAGEMENT_POLICY.md`](../docs/qa_strategy/TEST_DATA_MANAGEMENT_POLICY.md):
 - [ ] **Zero Real PII** — synthetic accounts (`@example.com`) and seeded generators only.
 - [ ] **Seeded Determinism** — generator seed recorded (`seed = [...]`).
-- [ ] **Unique Run Namespacing** — `unique_run_tag()` prefixes used for parallel safety.
+- [ ] **Unique Run Namespacing** — every test uses its own unique names.
 - [ ] **Zero Secrets in Code/Sheets** — `.env` excluded; CI vault/secrets configured.
 - [ ] **Cleanup TTL Confirmed** — automated teardown or nightly purge scheduled.
 
@@ -112,7 +112,7 @@ Confirm adherence to [`docs/qa_strategy/TEST_DATA_MANAGEMENT_POLICY.md`](../docs
 Use [`manual_qa/entry_exit_checklist.md`](./entry_exit_checklist.md) for gate execution.
 
 - **Entry Criteria:** Requirements frozen; Feature Test Plan reviewed; PR CI green; RC build deployed to staging; synthetic test data seeded; smoke test passes.
-- **Exit Criteria:** 100% P0/P1 RTM requirements passing; `0` open P0 defects; P1 defects fixed or waived in writing; flake rate `< 1%`; SAST/SCA/DAST zero unmitigated Critical/High; exploratory charter, WCAG 2.2 AA checklist, and UAT sign-off complete.
+- **Exit Criteria:** Section 4 of that checklist is complete, including `qa.py gate` on the release commit.
 
 ---
 
@@ -121,9 +121,9 @@ Use [`manual_qa/entry_exit_checklist.md`](./entry_exit_checklist.md) for gate ex
 | Milestone | Target Date (UTC) | Deliverable | Owner |
 | :--- | :---: | :--- | :--- |
 | Test Plan & RTM Baseline | `[YYYY-MM-DD]` | Approved MTP + RTM draft | QA Lead |
-| Code Complete / Automation Ready | `[YYYY-MM-DD]` | Unit, API/DDT, E2E smoke green | Dev + SDET |
+| Code Complete / Automation Ready | `[YYYY-MM-DD]` | `merge` stage green | Developers |
 | Code Freeze & RC Cut | `[YYYY-MM-DD]` | RC deployed to staging | DevOps / Release |
-| Regression, Perf, Security & A11y | `[YYYY-MM-DD]` | Nightly reports + checklists | QA / SDET / Sec |
+| Regression, Perf, Security & A11y | `[YYYY-MM-DD]` | Nightly reports + checklists | Developers / QA / Security |
 | Exploratory & UAT Window | `[YYYY-MM-DD]` | Charter notes + UAT sign-off | QA + PM/PO |
 | Go / No-Go Review | `[YYYY-MM-DD]` | Signed scorecard | Release Lead |
 | Production Deploy & Post-Deploy Smoke | `[YYYY-MM-DD]` | Prod smoke green + monitoring OK | SRE + QA |
@@ -133,10 +133,10 @@ Use [`manual_qa/entry_exit_checklist.md`](./entry_exit_checklist.md) for gate ex
 ## 10. Deliverables
 
 - [ ] Populated RTM (`rtm_template.csv` or tracker export)
-- [ ] Automated test results (Allure HTML / JUnit XML / DDT Audit `test_results.xlsx`)
-- [ ] Security & performance summaries (Semgrep, Trivy, ZAP, k6/Locust)
+- [ ] Automated test results (JUnit XML, coverage, gate summary)
+- [ ] Security and performance summaries
 - [ ] Exploratory Charter notes (`exploratory_charter.md`)
-- [ ] WCAG 2.2 AA checklist (`accessibility_manual_checklist.md`)
+- [ ] Manual checklists for the app type, including `accessibility_manual_checklist.md` for any UI
 - [ ] UAT Sign-Off (`uat_signoff_template.md`)
 - [ ] Defect list & waivers (if any)
 
@@ -148,6 +148,5 @@ Use [`manual_qa/entry_exit_checklist.md`](./entry_exit_checklist.md) for gate ex
 | :--- | :--- | :---: | :---: | :--- |
 | **QA Lead** | `[Name]` | `[ ]` | `[YYYY-MM-DD]` | `@handle` |
 | **Engineering Lead** | `[Name]` | `[ ]` | `[YYYY-MM-DD]` | `@handle` |
-| **SDET Lead** | `[Name]` | `[ ]` | `[YYYY-MM-DD]` | `@handle` |
 | **Product Manager / PO** | `[Name]` | `[ ]` | `[YYYY-MM-DD]` | `@handle` |
 | **DevOps / SRE (if infra/perf)** | `[Name]` | `[ ]` | `[YYYY-MM-DD]` | `@handle` |

@@ -54,7 +54,7 @@ qa/orders/
    ORDERS_ADMIN_PASSWORD=change-me-in-local-env
    ```
 2. Copy matching real values into your local `.env` (gitignored).
-3. Request staging/pre-prod credentials in **GitHub Environment Secrets** (or Vault via OIDC) — see [`ENVIRONMENTS_AND_SECRETS.md`](../architecture/ENVIRONMENTS_AND_SECRETS.md).
+3. Keep dev, stage and production credentials in your Git host's protected secrets, or a vault — see [`ENVIRONMENTS_AND_SECRETS.md`](../architecture/ENVIRONMENTS_AND_SECRETS.md).
 
 ---
 

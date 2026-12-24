@@ -48,7 +48,7 @@
 
 ## 4. Operational & Compliance Readiness Confirmation
 
-- [ ] **Automated Gates:** PR, Merge, Nightly, Security (SAST/SCA/DAST), and Performance gates meet [`RELEASE_READINESS_AND_KPIS.md`](../docs/qa_strategy/RELEASE_READINESS_AND_KPIS.md).
+- [ ] **Automated Gates:** `qa.py gate` passed on the release commit; the scorecard is complete in [`RELEASE_READINESS_AND_KPIS.md`](../docs/qa_strategy/RELEASE_READINESS_AND_KPIS.md).
 - [ ] **Data Privacy / Zero PII:** UAT executed strictly with synthetic/approved masked data (`TEST_DATA_MANAGEMENT_POLICY.md`).
 - [ ] **Accessibility:** Manual WCAG 2.2 AA checklist completed for changed UI flows (`accessibility_manual_checklist.md`).
 - [ ] **Support & Runbooks:** Customer Support / Ops briefed on user-facing changes, FAQs, and known limitations.

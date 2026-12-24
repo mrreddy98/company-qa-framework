@@ -8,7 +8,7 @@
 
 | App | Focus |
 | :--- | :--- |
-| Web | Same build in staging and production; smoke test after deploy; rollback works |
+| Web | Same build in staging and production; read-only smoke test after deploy; rollback works |
 | PWA | Users with the old service worker get the new version |
 | Mobile | Store readiness, staged rollout, minimum supported version, off switch |
 | API | Migration order, old clients still work, dashboards and alerts are live |
@@ -31,7 +31,7 @@ Business users sign the [UAT form](../../manual_qa/uat_signoff_template.md). Sta
 
 ## Exit criteria
 
-- [ ] Gate passed on the exact commit being released.
+- [ ] `qa.py gate` passed on the exact commit being released.
 - [ ] Required checklists are signed by someone other than the author.
 - [ ] Every waiver is approved and in date.
 - [ ] Rollback was rehearsed; someone is named to watch the release.

@@ -30,4 +30,4 @@
 - **Open Questions for PM / Dev:** `[List ambiguities or UX concerns]`
 
 ## Candidates to Promote to Automation
-- [ ] List any repeatable bug/edge case worth adding to `apps/<app>/tests/` (prefer Unit/API/DDT over UI E2E).
+- [ ] List any repeatable bug/edge case worth adding to the app's own tests, at the lowest level that can catch it.

@@ -12,7 +12,7 @@
 
 ## 1. Defect Lifecycle
 
-Every confirmed defect is tracked from discovery to verified closure in GitHub Issues (or the synced corporate tracker) using the standardized workflow below.
+Every confirmed defect is tracked from discovery to verified closure in your issue tracker using the standardized workflow below.
 
 ```mermaid
 stateDiagram-v2
@@ -80,7 +80,7 @@ stateDiagram-v2
 | :--- | :--- | :--- | :--- |
 | **P0 Unacknowledged or Stalled** | On-call Engineer + QA Lead (Slack/Pager) | Engineering Manager + Product Lead | VP Engineering + CTO / Security Lead (if security/PII) |
 | **P1 Exceeding 1 Business Day** | Feature Lead + Assigned Dev | Engineering Manager + QA Manager | Release Manager (Go/No-Go escalation) |
-| **Repeated Reopens (≥ 2 times)** | Pair-debug (Dev + QA + SDET) | Tech Lead / Architect review | Mandatory test-gap audit before re-merge |
+| **Repeated Reopens (≥ 2 times)** | Pair-debug (developer + QA) | Tech Lead / Architect review | Mandatory test-gap audit before re-merge |
 | **Data/PII/Security Incident** | Security On-Call immediately | DPO / Legal / Compliance | Executive Incident Commander |
 
 ---
@@ -92,10 +92,10 @@ Every closed bug **must** carry exactly one primary `rca:*` label to drive defec
 | Label | Definition | Typical Trigger | Preventive Action |
 | :--- | :--- | :--- | :--- |
 | `rca:product-bug` | Implementation violates spec, contract, security rule, or expected behavior | Missing validation, off-by-one, race condition, unhandled null | Add regression test at lowest effective pyramid layer |
-| `rca:test-bug` | Automated test or manual script is wrong (bad assertion, stale selector, wrong expected value) | Spec changed without updating test, fragile assertion | Fix test + enforce contract/POM hygiene review |
-| `rca:env-data-issue` | Failure caused by infra outage, config drift, stale seed data, or expired creds | Wrong env var, unseeded DB, shared mutable fixture | Move to ephemeral infra / API-first setup (`TEST_DATA_MANAGEMENT_POLICY.md`) |
+| `rca:test-bug` | Automated test or manual script is wrong (bad assertion, stale selector, wrong expected value) | Spec changed without updating test, fragile assertion | Fix the test; review similar ones |
+| `rca:env-data-issue` | Failure caused by infra outage, config drift, stale seed data, or expired creds | Wrong env var, unseeded DB, shared mutable fixture | Use throwaway environments and set up data through the API (`TEST_DATA_MANAGEMENT_POLICY.md`) |
 | `rca:spec-change` | Behavior intentionally changed or AC was ambiguous/incomplete during refinement | Undefined boundary behavior, conflicting stakeholder expectation | Clarify AC in ticket; update RTM & test plan |
-| `rca:flaky` | Non-deterministic pass/fail with no code change (timing, ordering, parallelism) | Blind sleep, clock skew, async race in test harness | Quarantine with `@flaky` (`FLAKINESS_GOVERNANCE.md`) — 5-day SLA |
+| `rca:flaky` | Non-deterministic pass/fail with no code change (timing, ordering, parallelism) | Blind sleep, clock skew, async race in test harness | Follow [flakiness governance](FLAKINESS_GOVERNANCE.md): fix P0/P1 now, others within 5 business days |
 
 ---
 
@@ -110,7 +110,7 @@ Tickets submitted without minimum reproducible evidence are returned to reporter
 - [ ] **Attach Applicable Proof:**
   - **UI / E2E:** Screenshot/screen recording, Playwright trace zip, browser console & failed network log.
   - **API / Contract:** Redacted `curl` or Bruno `.bru` step, HTTP status, request/response body, correlation/trace ID.
-  - **DDT / Data:** Exact row ID & workbook diff from `reports/ddt/test_results.xlsx` (or CSV snippet).
+  - **DDT / Data:** Exact row ID and the input, expected and actual values.
   - **Concurrency / Perf:** Concurrent worker count, payload/timestamp sequence, k6/Locust summary metrics.
   - **Security:** Minimal non-destructive PoC, impacted role/endpoint, OWASP category (never exploit production).
-- [ ] **Hygiene Check (Mandatory):** All passwords, JWTs, `Authorization` headers, API keys, cookies, and personal data are **masked/redacted** (matches `core/logger.py` `redact_secrets()` standard).
+- [ ] **Hygiene Check (Mandatory):** All passwords, JWTs, `Authorization` headers, API keys, cookies, and personal data are **masked/redacted** .

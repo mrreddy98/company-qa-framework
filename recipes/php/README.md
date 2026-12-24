@@ -49,4 +49,4 @@ python "$QA_HOME/scripts/qa.py" run . --env local --stage pr
 
 **Pest** runs on PHPUnit and takes the same report options: `vendor/bin/pest --log-junit ...`.
 
-**Tested here:** PHP 8.3 with PHPUnit 12.5.50 and PCOV on Linux. Packagist could not be reached: PHPUnit was installed from its Git tag, so `composer install`, the lock file and PHPStan are unproven. PHPUnit 13 needs PHP 8.4.
+**Tested on GitHub runners:** PHP 8.3 with PHPUnit 12.5 and PHPStan. PHPUnit 13 needs PHP 8.4.
