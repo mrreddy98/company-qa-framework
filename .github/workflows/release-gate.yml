@@ -100,7 +100,7 @@ jobs:
           echo "FLAKY_COUNT=$FLAKY_COUNT" >> "$GITHUB_ENV"
 
       - name: Gate 6 — Generate Release CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."

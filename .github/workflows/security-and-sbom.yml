@@ -28,7 +28,7 @@ jobs:
         run: mkdir -p reports/security
 
       - name: Generate CycloneDX SBOM (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."
@@ -38,7 +38,7 @@ jobs:
           exit-code: "0"
 
       - name: Scan dependencies for HIGH/CRITICAL CVEs (Trivy JSON)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."
@@ -50,7 +50,7 @@ jobs:
 
       - name: Print concise CVE summary table
         if: always()
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."
