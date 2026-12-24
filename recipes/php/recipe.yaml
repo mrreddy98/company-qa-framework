@@ -12,7 +12,7 @@ commands:
   # One run covers unit and integration tests, so coverage is measured once.
   unit: &tests
     tool: PHPUnit
-    run: vendor/bin/phpunit --log-junit reports/junit/unit.xml --coverage-cobertura reports/coverage/cobertura.xml
+    run: XDEBUG_MODE=coverage vendor/bin/phpunit --log-junit reports/junit/unit.xml --coverage-cobertura reports/coverage/cobertura.xml
   integration: *tests
 alternatives:
   static: [Psalm, PHP-CS-Fixer]

@@ -7,9 +7,7 @@ void main() {
   Future<List<int>> show(WidgetTester tester, List<Line> lines) async {
     final paid = <int>[];
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: OrderSummary(lines: lines, onPay: paid.add)),
-      ),
+      MaterialApp(home: Scaffold(body: OrderSummary(lines: lines, onPay: paid.add))),
     );
     return paid;
   }
