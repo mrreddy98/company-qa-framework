@@ -37,3 +37,34 @@ Rules
 3. `verified: false` when the toolchain was not available. Never claim an example ran if it did not.
 4. No product names, real URLs, credentials or personal data. This repo is public.
 5. Required categories missing from `commands` must be covered by `extends` or by a checklist in `manual_qa/`.
+
+## Versions and free choice of tools
+
+Teams choose their own language version, libraries and Git host. Only the rulebook and its gates are fixed.
+
+`recipe.yaml` also carries:
+
+```yaml
+versions: {supported: ["20", "22"], tested: ["22"]}   # tested = really run here, [] if none
+alternatives:                       # other tools that satisfy the same category
+  unit: [Jest, "node:test"]
+```
+
+An app can replace any tool with a `qa.yaml` in its own root. It is optional.
+
+```yaml
+app_type: web                       # or a list
+recipes: [react-ts]                 # skips detection
+commands:
+  unit: {tool: Jest, run: npx jest --ci}
+reports:
+  junit: [out/junit.xml]
+  coverage: {format: cobertura, path: out/cobertura.xml}
+waivers:                            # skip a category, visibly and for a limited time
+  visual: {reason: no UI changes planned, approved_by: qa-lead, expires: 2027-03-31}
+```
+
+An app can change tools, never lower a gate. An expired waiver counts as a gap.
+
+CI is a thin wrapper around `scripts/qa_gate.py`, so any Git host works. `recipes/<id>/ci.yml` is for
+GitHub Actions; `ci/` holds the equivalents for GitLab, Azure DevOps, Bitbucket and Jenkins.
