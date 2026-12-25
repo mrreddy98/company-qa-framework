@@ -71,4 +71,4 @@ Keep the SBOM of each release with its [other evidence](../reference/ENTERPRISE_
 
 ## 5. Who reviews what
 
-The folder list is in [system architecture](SYSTEM_ARCHITECTURE.md#3-folders). The binding list is [`CODEOWNERS`](../../.github/CODEOWNERS). Its `@company/…` teams are placeholders: replace them with your own before you require reviews from code owners.
+The folder list is in [system architecture](SYSTEM_ARCHITECTURE.md#3-folders). The binding list is [`CODEOWNERS`](../../.github/CODEOWNERS). It names one owner today. Give each folder its own team before you require reviews from code owners.

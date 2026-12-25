@@ -80,6 +80,8 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.recipe == 'java' && matrix.version || '21' }}
+          cache: ${{ matrix.recipe == 'java' && 'maven' || 'gradle' }}
+          cache-dependency-path: recipes/${{ matrix.recipe }}/example/**/${{ matrix.recipe == 'java' && 'pom.xml' || '*.gradle.kts' }}
 
       # The examples contain no wrapper, because its .jar cannot be reviewed.
       - name: Create the Gradle wrapper
@@ -152,6 +154,17 @@ jobs:
         run: |
           (cd "$EXAMPLE" && flutter pub get)
           dart pub global activate junitreport 2.0.2
+
+      # Maven Central sometimes answers "too many requests". Retry the download, never the tests.
+      - name: Download the Android libraries
+        if: matrix.recipe == 'android'
+        working-directory: ${{ env.EXAMPLE }}
+        run: |
+          for wait in 30 60 120 0; do
+            ./gradlew generateDebugUnitTestLintModel && exit 0
+            sleep "$wait"
+          done
+          exit 1
 
       - name: Run the example
         env:
