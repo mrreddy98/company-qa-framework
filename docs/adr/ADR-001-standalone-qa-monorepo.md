@@ -1,6 +1,6 @@
 # ADR-001: Standalone QA Monorepo
 
-- **Status:** Accepted
+- **Status:** Partly superseded by [ADR-007](ADR-007-rulebook-and-recipes.md) (where tests live)
 - **Date:** 2026-12-24
 - **Decision Makers:** `@company/platform-arch`, `@company/qa-leads`, `@company/sdet-core`
 

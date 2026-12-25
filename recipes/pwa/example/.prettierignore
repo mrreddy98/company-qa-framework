@@ -1,0 +1,4 @@
+package-lock.json
+reports/
+playwright-report/
+test-results/

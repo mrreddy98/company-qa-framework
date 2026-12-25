@@ -1,0 +1,2 @@
+# Treats the folder as one app, so that android/ and ios/ are not planned separately.
+recipes: [react-native]

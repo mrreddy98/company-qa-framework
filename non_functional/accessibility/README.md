@@ -27,7 +27,7 @@ Automated and manual accessibility verification standards aligned with **WCAG 2.
 
 ## 3. WCAG 2.2 AA Verification Checklist
 
-Automated scanners catch only ~30–40% of real accessibility barriers. Pair automated runs with this quick manual pass on every major UI release:
+Automated scanners miss many real accessibility barriers. Pair automated runs with this quick manual pass on every major UI release:
 
 - [ ] **Keyboard Navigation:** All interactive elements reachable and operable using `Tab`, `Shift+Tab`, `Enter`, `Space`, and `Escape` with zero keyboard traps.
 - [ ] **Visible Focus Indicator:** Distinct focus ring meets contrast requirements (WCAG 2.4.7 / 2.4.11 Focus Not Obscured).

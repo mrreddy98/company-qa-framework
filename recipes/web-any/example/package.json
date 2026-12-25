@@ -1,0 +1,27 @@
+{
+  "name": "web-any-example",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "start": "http-server site -p 4173 -a 127.0.0.1 -c-1 --silent",
+    "test:static": "prettier --check . && html-validate \"site/**/*.html\" && tsc --noEmit",
+    "test:e2e": "playwright test tests/e2e --project=chromium",
+    "test:a11y": "playwright test tests/accessibility --project=chromium",
+    "test:visual": "playwright test tests/visual --project=chromium",
+    "test:visual:update": "playwright test tests/visual --project=chromium --update-snapshots",
+    "test:compat": "playwright test tests/e2e tests/compatibility",
+    "test:security": "npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "html-validate": "^11.30.0",
+    "http-server": "^14.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3"
+  }
+}

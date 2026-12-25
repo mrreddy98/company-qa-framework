@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,7 +28,7 @@ def test_new_app_scaffolds_and_rewrites_identifiers(tmp_path: Path) -> None:
 
     client_py = (tmp_path / "billing_demo" / "client.py").read_text(encoding="utf-8")
     assert "class BillingDemoClient" in client_py
-    assert "apps.billing_demo.routes" in client_py
+    assert f"{tmp_path.name}.billing_demo.routes" in client_py
     assert "apps._template" not in client_py
     assert (tmp_path / "billing_demo" / "tests" / "ddt" / "test_billing_demo_ddt.py").exists()
 
@@ -80,3 +82,26 @@ def test_check_quarantine_cli_handles_missing_and_expired(tmp_path: Path) -> Non
         encoding="utf-8",
     )
     assert check_quarantine.main(["--file", str(expired_file), "--as-of", "2026-12-24"]) == 1
+
+
+@pytest.mark.core
+def test_new_app_suite_runs_in_another_repository(tmp_path: Path) -> None:
+    dest = tmp_path / "shop" / "qa"
+    assert new_app.main(["--name", "orders", "--dest", str(dest)]) == 0
+    # The template's CSV and JSON tests need no running app.
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-m", "ddt", "-q"],
+        cwd=dest,
+        env={**os.environ, "PYTHONPATH": str(ROOT), "QA_ENV": "local"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.core
+def test_new_app_refuses_to_write_into_this_repository(tmp_path: Path) -> None:
+    assert new_app.main(["--name", "orders", "--dest", str(ROOT / "apps")]) == 1
+    assert not (ROOT / "apps" / "orders").exists()
+    assert new_app.main(["--name", "orders", "--dest", str(tmp_path / "not-a-name")]) == 1

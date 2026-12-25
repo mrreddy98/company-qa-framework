@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>Orders</title>
+    <script type="module" src="window.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Order</h1>
+      <form>
+        <label>Unit price in cents <input name="price" inputmode="numeric" required /></label>
+        <label>Quantity <input name="quantity" inputmode="numeric" required /></label>
+        <button>Calculate</button>
+      </form>
+      <p role="status"></p>
+    </main>
+  </body>
+</html>

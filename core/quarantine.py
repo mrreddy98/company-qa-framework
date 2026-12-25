@@ -5,7 +5,7 @@ Pure JSON schema (`quarantine.json`):
 {
   "entries": [
     {
-      "test_id": "apps/billing/tests/e2e/test_checkout.py::test_retry_toast",
+      "test_id": "tests/e2e/test_checkout.py::test_retry_toast",
       "owner": "@platform-qa",
       "reason": "Race condition in toast dismissal animation",
       "quarantined_on": "2026-12-20",

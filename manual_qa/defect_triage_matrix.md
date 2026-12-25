@@ -25,7 +25,7 @@
 | Crash when clicking an obsolete admin-only report used once a year by 1 internal user (SQL workaround exists) | `S2 (Major)` | **`P2`** | Serious bug technically, but tiny blast radius and simple workaround. |
 | Data leak or SQL injection on an internal/beta endpoint | `S1 (Blocker)` | **`P0`** | Security vulnerabilities are **always** P0/P1 regardless of low traffic. |
 | Missing `alt` text on decorative icon vs. missing label on checkout "Pay Now" button | `S4` vs `S2` | **`P3` vs `P1`** | Decorative omission is minor; unusable primary CTA violates WCAG AA & blocks users. |
-| Intermittent flake failing CI on `main` (not a product bug) | `N/A (Test)` | **`P1 (5-day SLA)`** | Quarantine immediately with `@flaky` (`FLAKINESS_GOVERNANCE.md`). |
+| Test that fails at random on `main` (not a product bug) | `N/A (Test)` | **`P1`** | A P0 or P1 test: fix it now. Others: quarantine, fix within 5 business days ([rules](../docs/qa_strategy/FLAKINESS_GOVERNANCE.md)). |
 
 ---
 
@@ -46,6 +46,6 @@ Before leaving `Triaged`, ensure the issue carries:
 - [ ] One priority label: `priority:P0` / `priority:P1` / `priority:P2` / `priority:P3`
 - [ ] One severity label: `sev:S1` / `sev:S2` / `sev:S3` / `sev:S4`
 - [ ] App/module label: `app:<name>`
-- [ ] Environment label: `env:local` / `env:staging` / `env:prod`
+- [ ] Environment label: `env:local` / `env:dev` / `env:staging` / `env:prod`
 - [ ] Candidate Root-Cause label *(finalized at close)*: `rca:product-bug` / `rca:test-bug` / `rca:env-data-issue` / `rca:spec-change` / `rca:flaky`
 - [ ] Owner assigned + linked `REQ-XXX` / `TC-XXX`

@@ -1,0 +1,23 @@
+id: react-ts
+name: React + TypeScript
+languages: [typescript, javascript]
+versions: {supported: ["22", "24"], tested: ["22"]} # Node.js; the example uses React 19
+app_types: [web, pwa]
+detect:
+  contains: {package.json: ['"react-dom"']}
+priority: 50
+extends: [web-any]
+commands:
+  static: {tool: "TypeScript, ESLint and Prettier", run: npm run test:static}
+  # One run covers all three, so coverage is measured once over everything.
+  unit: {tool: Vitest, run: npm run test:unit}
+  component: {tool: React Testing Library, run: npm run test:unit}
+  integration: {tool: Vitest with a fake backend (MSW), run: npm run test:unit}
+alternatives:
+  unit: [Jest, "node:test"]
+  component: [Playwright component tests, Storybook tests]
+  static: [Biome]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: coverage/lcov.info}
+verified: true

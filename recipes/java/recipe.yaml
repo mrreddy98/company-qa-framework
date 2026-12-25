@@ -1,0 +1,26 @@
+id: java
+name: Java
+languages: [java]
+versions: {supported: ["17", "21", "25"], tested: ["17", "21", "25"]}
+app_types: [api, library]
+detect:
+  files: [pom.xml]
+  contains:
+    build.gradle: ["id 'java", 'id "java', "apply plugin: 'java"]
+    build.gradle.kts: ['id("java', "`java"]
+priority: 40
+extends: [api-any]
+commands: # Maven; for Gradle, see the README
+  static: {tool: javac with all warnings as errors, run: mvn -B -ntp test-compile}
+  # One run covers *Test (Surefire) and *IT (Failsafe) classes, so coverage is measured once.
+  unit: {tool: JUnit and AssertJ, run: mvn -B -ntp verify}
+  integration: {tool: JUnit and Testcontainers, run: mvn -B -ntp verify}
+alternatives:
+  static: [Spotless, Checkstyle, SpotBugs, Error Prone]
+  unit: [TestNG, Spock]
+  api: [REST Assured]
+  security: [OWASP Dependency-Check]
+reports:
+  junit: ["target/*-reports/TEST-*.xml"]
+  coverage: {format: jacoco, path: target/site/jacoco/jacoco.xml}
+verified: true

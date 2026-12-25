@@ -1,6 +1,6 @@
 ---
 name: Feature Test Plan
-about: Shift-left QA checklist for reviewing a feature before merge
+about: Agree on what to test before the code is written
 title: "[TEST PLAN] "
 labels: ["qa", "test-plan"]
 ---
@@ -19,12 +19,13 @@ labels: ["qa", "test-plan"]
 - [ ] Concurrency / Idempotency (where applicable)
 
 ### Automation Plan
-- [ ] Inline raw-input unit/DDT tests (`pytest.mark.parametrize`)
-- [ ] External CSV/XLSX DDT sheet (if >25 rows or QA-reviewed)
-- [ ] API contract & RBAC tests
-- [ ] Thin Playwright POM E2E smoke test (API-first setup)
+Lowest level that can catch the bug first. Commands: `python scripts/qa.py plan /path/to/app`
+- [ ] Unit or component tests for rules, limits and field errors
+- [ ] API and contract tests, including no login and wrong user
+- [ ] One end-to-end journey, only if the flow is critical
+- [ ] `[P0]` or `[P1]` in the names of the most important tests
 
 ### Release Sign-Off
 - [ ] Zero open P0 bugs
 - [ ] All P1 bugs fixed or waived in writing
-- [ ] CI quality gates green & flake rate < 1%
+- [ ] `qa.py gate` passes on the release commit

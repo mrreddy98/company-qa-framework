@@ -1,94 +1,89 @@
-# Stage-by-Stage Entry & Exit Gate Checklist
+# Entry and Exit Checklist
 
-*Printable operational checklist aligned with [`docs/qa_strategy/RELEASE_READINESS_AND_KPIS.md`](../docs/qa_strategy/RELEASE_READINESS_AND_KPIS.md).*
+One section per stage. Tick it in the pull request, ticket or release record. The gate checks most limits for you; their values are in [`rulebook.yaml`](../rulebook/rulebook.yaml). Reasons and scorecard: [release readiness](../docs/qa_strategy/RELEASE_READINESS_AND_KPIS.md).
 
-| Release / PR | Build / SHA | Environment | Date (UTC) | Reviewer |
+| Release or PR | Commit | Environment | Date (UTC) | Checked by |
 | :--- | :--- | :--- | :--- | :--- |
-| `[PR # / vX.Y.Z]` | `[git sha]` | `[PR / Main / Staging / RC]` | `[YYYY-MM-DD HH:MMZ]` | `@handle` |
+| `[PR # / vX.Y.Z]` | `[sha]` | `[local / dev / staging / prod]` | `[YYYY-MM-DD HH:MMZ]` | `@handle` |
 
 ---
 
-## Gate 1 — Pull Request (Target: `< 5–10 min`)
+## 1. Pull request (`local` or CI)
 
-**Entry Criteria**
-- [ ] Branch rebased/up to date with base branch (`main` / `develop`)
-- [ ] Ticket / Requirement ID linked in PR description
-- [ ] `.github/PULL_REQUEST_TEMPLATE.md` completed including risk level
-- [ ] Test design reviewed (Feature Test Plan linked for Medium/High risk)
+**Start when**
+- [ ] Ticket is linked and the pull request template is filled in
+- [ ] Branch is up to date
+- [ ] Medium or high risk: feature test plan is linked
 
-**Exit Criteria**
-- [ ] `ruff check .` (lint & formatting) passes with zero errors
-- [ ] Unit + `core` self-tests + inline DDT pass 100% (`pytest -m "core or example"`)
-- [ ] New/changed code includes automated tests at the lowest effective pyramid layer
-- [ ] Zero blind sleeps, zero shared mutable fixtures, zero unquarantined flakes
-- [ ] Zero committed `.env`, real secrets, API keys, tokens, or real PII
-- [ ] Semgrep SAST shows zero new Critical/High findings
-- [ ] Trivy SCA dependency scan reviewed (no new unmitigated Critical/High CVEs)
-- [ ] Required peer code review approved
+**Done when**
+- [ ] `qa.py run . --env local --stage pr` and `qa.py gate` pass
+- [ ] New or changed behaviour has a test at the lowest level that can catch a bug
+- [ ] No new critical or high security finding; no secret or real personal data
+- [ ] A colleague approved
 
 ---
 
-## Gate 2 — Merge to Main (Target: `< 15 min`)
+## 2. Merge (`dev`)
 
-**Entry Criteria**
-- [ ] Gate 1 completely passed and PR merged
-- [ ] Target integration/QA environment healthy and running synthetic seed data
+**Start when**
+- [ ] Section 1 is done and `dev` is healthy
 
-**Exit Criteria**
-- [ ] API integration & Pydantic/JSON Schema contract tests pass (`make test-api`)
-- [ ] External CSV/XLSX DDT suites pass and Audit Workbook archived (`make ddt-audit`)
-- [ ] Playwright E2E `smoke` suite passes (`make test-smoke`, excludes `@flaky`)
-- [ ] Flake rate in merge lane `< 0.5%`
-- [ ] Allure results & JUnit XML uploaded to CI artifacts
+**Done when**
+- [ ] `merge` stage and gate pass
+- [ ] Reports are stored with the CI run
 
 ---
 
-## Gate 3 — Staging / Nightly (Overnight, `< 60 min`)
+## 3. Nightly (`staging`)
 
-**Entry Criteria**
-- [ ] Latest `main` build deployed to Staging with prod config parity
-- [ ] Ephemeral/staging synthetic data refreshed & `qa_*` cleanup completed
+**Start when**
+- [ ] The latest main build is deployed, with settings like production
+- [ ] Made-up test data is fresh; old test data is removed
 
-**Exit Criteria**
-- [ ] Full `regression` suite green (`-m "regression and not flaky"`)
-- [ ] Full cross-browser E2E matrix green (Chrome, Firefox, WebKit, Mobile `390×844`)
-- [ ] `concurrency` & idempotency checks pass
-- [ ] `k6` / `Locust` performance smoke meets p95/p99 latency & error SLOs
-- [ ] OWASP ZAP / Nuclei DAST scan reports zero new Critical/High vulnerabilities
-- [ ] Automated `axe-core` accessibility scan has zero blocker violations
-- [ ] Quarantined `@flaky` lane report reviewed; all tickets within 5-business-day SLA
-- [ ] Rolling 7-day flake rate `< 1.0%`
+**Done when**
+- [ ] `nightly` stage and gate pass
+- [ ] Response times meet their targets and are at most 10% slower than the last release
+- [ ] Security scan of the running app shows no new critical or high finding
+- [ ] Quarantined tests were looked at; none is past its date
 
 ---
 
-## Gate 4 — Release Candidate (RC) & Go/No-Go
+## 4. Release (`staging`)
 
-**Entry Criteria**
-- [ ] Code freeze branch cut; no unapproved feature merges
-- [ ] RC artifact built once (promote same artifact to prod — no rebuild)
-- [ ] Staging deployment matches target release SHA and feature flags
-- [ ] DB migration scripts dry-run on prod-shaped synthetic snapshot
+**Start when**
+- [ ] The release build is made once and will be the one that ships
+- [ ] Staging runs that build, with the same feature flags as production
+- [ ] Database changes were rehearsed on production-like volume
 
-**Exit Criteria**
-- [ ] **0 open P0 (Blocker) defects**
-- [ ] **0 open P1 (Critical) defects** (or written VP/Director waiver + workaround attached)
-- [ ] RTM shows **100% P0/P1 requirements covered and passing**
-- [ ] Time-boxed exploratory session completed (`manual_qa/exploratory_charter.md`)
-- [ ] Manual WCAG 2.2 AA verification completed (`manual_qa/accessibility_manual_checklist.md`)
-- [ ] Business/Product UAT signed off (`manual_qa/uat_signoff_template.md`)
-- [ ] Release notes & deferred P2/P3 known limitations documented
-- [ ] Observability dashboards/alerts active; rollback runbook tested (`< 15 min` RTO)
-- [ ] Formal Go/No-Go Scorecard signed off
+**Done when**
+- [ ] `release` stage and gate pass on the release commit
+- [ ] **No open P0.** No open P1, or a written director waiver with a workaround
+- [ ] Every P0 and P1 requirement is covered and passing ([RTM](rtm_template.csv))
+- [ ] [Exploratory session](exploratory_charter.md) done
+- [ ] [Checklists for the app type](../docs/departments/README.md#every-category-its-owner-and-its-checklist) done, by someone other than the author
+- [ ] [UAT](uat_signoff_template.md) signed
+- [ ] Known limits are in the release notes
+- [ ] Alerts are live; rollback was tried and takes under 15 minutes
+- [ ] Go/no-go is recorded
 
 ---
 
-## Gate 5 — Expedited Hotfix (P0 Production Only)
+## 5. After every production deploy (`prod`)
 
-*May never bypass security/PII hygiene or peer review.*
+- [ ] A named person is watching and can roll back
+- [ ] Read-only smoke test passes: `qa.py run . --env prod`
+- [ ] Errors and response times stay normal for 30 minutes
+- [ ] If not: roll back first, then investigate
 
-- [ ] Root cause isolated & minimal patch prepared (no unrelated refactors)
-- [ ] Automated regression test added reproducing the exact incident
-- [ ] Targeted sanity + `smoke` + `lint` + SAST checks green
-- [ ] Independent peer review + QA/On-call verification on staging
-- [ ] Post-deploy production smoke passed & monitoring verified green for `30 min`
-- [ ] Blameless RCA & permanent test-gap ticket scheduled (within `48h`)
+---
+
+## Hotfix for a P0 in production
+
+Faster, but never without a review or the security checks.
+
+- [ ] Smallest possible change
+- [ ] A test repeats the incident: it failed before the fix and passes now
+- [ ] `pr` stage and gate pass; the affected flow was checked on `staging`
+- [ ] A second person approved
+- [ ] Section 5 is done
+- [ ] Review without blame is planned within 48 hours

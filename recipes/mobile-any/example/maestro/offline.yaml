@@ -1,0 +1,17 @@
+# Android only: iOS does not let a test switch airplane mode.
+appId: ${MAESTRO_APP_ID}
+name: "[P1] still calculates without a network"
+tags: [offline]
+onFlowComplete: # runs even when the test fails
+  - setAirplaneMode: disabled
+---
+- setAirplaneMode: enabled
+- launchApp:
+    clearState: true
+- tapOn: "Unit price in cents"
+- inputText: "9999"
+- tapOn: "Quantity"
+- inputText: "1"
+- hideKeyboard
+- tapOn: "Calculate"
+- assertVisible: "Total: 9999 cents"

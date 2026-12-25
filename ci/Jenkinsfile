@@ -1,0 +1,98 @@
+// Copy to Jenkinsfile in your app and change the lines marked CHANGE.
+// Needs a multibranch pipeline and the JUnit plugin. The agent needs your language and Python 3.11+.
+pipeline {
+    agent any // CHANGE: for example a Docker image with your language
+
+    options {
+        timeout(time: 24, unit: 'HOURS') // includes waiting for the approval
+        disableConcurrentBuilds()
+    }
+
+    triggers {
+        cron(env.BRANCH_NAME == 'main' ? 'H 1 * * *' : '')
+    }
+
+    environment {
+        QA_REPO = 'https://git.example.com/YOUR-GROUP/company-qa-framework.git' // CHANGE
+        QA_REF = 'FULL-COMMIT-SHA' // CHANGE: a fixed commit, so the rules change only when you decide
+        QA_HOME = "${WORKSPACE}/.qa-framework"
+        JUNIT = 'reports/junit/*.xml' // CHANGE: as in your recipe
+        COVERAGE = 'lcov:reports/coverage/lcov.info' // CHANGE: as in your recipe
+        SMOKE = 'api' // CHANGE: api for a backend, e2e for a web or mobile app
+        DEV_URL = 'https://dev.example.com' // CHANGE
+        STAGE_URL = 'https://stage.example.com' // CHANGE
+        PROD_URL = 'https://www.example.com' // CHANGE
+        NIGHTLY = "${currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').size() > 0}"
+        TEST_STAGE = "${env.CHANGE_ID ? 'pr' : env.NIGHTLY == 'true' ? 'nightly' : 'merge'}"
+    }
+
+    stages {
+        stage('Get the QA framework') {
+            steps {
+                sh '''
+                    rm -rf "$QA_HOME" reports
+                    git clone --quiet "$QA_REPO" "$QA_HOME"
+                    git -C "$QA_HOME" checkout --quiet "$QA_REF"
+                    python3 -m venv "$QA_HOME/.venv"
+                    "$QA_HOME/.venv/bin/pip" install --quiet -r "$QA_HOME/requirements.txt"
+                '''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh './install.sh' // CHANGE: install your app's packages
+                sh '''
+                    PATH="$QA_HOME/.venv/bin:$PATH"
+                    code=0
+                    python "$QA_HOME/scripts/qa.py" run . --env local --stage "$TEST_STAGE" || code=$?
+                    python "$QA_HOME/scripts/qa.py" gate --app . --stage "$TEST_STAGE" --commit "$GIT_COMMIT" \
+                        --junit "$JUNIT" --coverage "$COVERAGE" \
+                        --markdown reports/gate.md --json reports/gate.json || code=$?
+                    exit "$code"
+                '''
+            }
+            post {
+                always {
+                    junit testResults: env.JUNIT, allowEmptyResults: true // the gate already fails without tests
+                    archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Deploy to dev') {
+            when { branch 'main'; environment name: 'TEST_STAGE', value: 'merge' }
+            steps {
+                deployAndCheck('dev', env.DEV_URL)
+            }
+        }
+
+        stage('Deploy to stage') {
+            when { branch 'main'; environment name: 'TEST_STAGE', value: 'merge' }
+            steps {
+                deployAndCheck('stage', env.STAGE_URL)
+            }
+        }
+
+        stage('Deploy to production') {
+            when { branch 'main'; environment name: 'TEST_STAGE', value: 'merge' }
+            input {
+                message 'Is stage working and is the release signed off?'
+                submitter 'release-managers' // CHANGE: who may approve
+            }
+            steps {
+                deployAndCheck('prod', env.PROD_URL) // the check only reads; if it fails, roll back
+            }
+        }
+    }
+}
+
+def deployAndCheck(String target, String url) {
+    withEnv(["TARGET=${target}", "APP_API__URL=${url}", "BASE_URL=${url}"]) {
+        sh './deploy.sh "$TARGET"' // CHANGE
+        sh '''
+            PATH="$QA_HOME/.venv/bin:$PATH"
+            python "$QA_HOME/scripts/qa.py" run . --env "$TARGET" --only "$SMOKE"
+        '''
+    }
+}

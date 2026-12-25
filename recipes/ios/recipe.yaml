@@ -1,0 +1,36 @@
+id: ios
+name: iOS and iPadOS
+languages: [swift, objective-c]
+versions: {supported: ["Xcode 26.6", "Swift 6.2", "Swift 6.3", "Swift 6.4"], tested: ["Xcode 26.6"]}
+app_types: [mobile]
+detect:
+  files: ["*.xcodeproj/project.pbxproj"]
+  contains: {Package.swift: [".iOS("]}
+priority: 60
+extends: [mobile-any]
+commands:
+  static: {tool: swift format, run: swift format lint --strict --recursive Sources Tests}
+  # Swift Testing writes unit-swift-testing.xml; XCTest writes unit.xml.
+  unit:
+    tool: Swift Testing
+    run: >-
+      mkdir -p reports/junit reports/coverage
+      && swift test --enable-code-coverage --xunit-output reports/junit/unit.xml
+      && xcrun llvm-cov export -format=lcov -ignore-filename-regex '(Tests|\.build)/'
+      -instr-profile .build/debug/codecov/default.profdata .build/debug/*.xctest/Contents/MacOS/*
+      > reports/coverage/lcov.info
+  component:
+    tool: XCTest and XCUITest
+    run: >-
+      rm -rf reports/ui.xcresult && mkdir -p reports/junit
+      && xcodebuild test -scheme "${IOS_SCHEME:?}" -destination "${IOS_DESTINATION:?}" -resultBundlePath reports/ui.xcresult
+      && xcresultparser --output-format junit reports/ui.xcresult > reports/junit/ui.xml
+alternatives:
+  static: [SwiftLint]
+  unit: [XCTest, Quick and Nimble]
+  component: [swift-snapshot-testing]
+  e2e: [XCUITest]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: reports/coverage/lcov.info}
+verified: true # Swift package on macOS 26; no simulator or phone

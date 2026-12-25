@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem (private)
+    url: https://github.com/mrreddy98/company-qa-framework/security/advisories/new
+    about: Never open a public issue for a vulnerability or a leaked secret. This form is private.
+  - name: Start here - how to use the framework
+    url: https://github.com/mrreddy98/company-qa-framework/blob/main/docs/START_HERE.md
+    about: Pick your app type, get a test plan and write your first P0 test.

@@ -1,0 +1,10 @@
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.3
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+# One describe block with many small tests is normal.
+Metrics/BlockLength:
+  Exclude: [spec/**/*]

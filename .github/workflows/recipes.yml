@@ -1,0 +1,226 @@
+# Runs the example of each recipe with its real toolchain, exactly as qa.py would run it for an app.
+# A recipe may say `verified: true` only for what passes here or was run by hand.
+name: Recipe examples
+
+on:
+  pull_request:
+    paths: &paths
+      - recipes/**
+      - core/polyglot/**
+      - scripts/qa*.py
+      - rulebook/**
+      - .github/workflows/recipes.yml
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  example:
+    name: ${{ matrix.recipe }} (${{ matrix.version }})
+    runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {recipe: python, version: "3.13", only: static unit integration}
+          - {recipe: python, version: "3.14", only: static unit integration}
+          - {recipe: cpp, version: GCC 13, only: static unit integration}
+          - {recipe: java, version: "17", only: static unit integration}
+          - {recipe: java, version: "21", only: static unit integration}
+          - {recipe: java, version: "25", only: static unit integration}
+          - {recipe: kotlin, version: JDK 21, only: static unit integration}
+          - {recipe: dotnet, version: "10.0.x", only: static unit integration}
+          - {recipe: go, version: "1.26", only: static unit integration}
+          - {recipe: go, version: "1.27", only: static unit integration}
+          - {recipe: rust, version: preinstalled, only: static unit integration}
+          - {recipe: php, version: "8.3", only: static unit integration}
+          - {recipe: ruby, version: "3.3", only: static unit integration}
+          - {recipe: ruby, version: "4.0", only: static unit integration}
+          - {recipe: android, version: JVM only, only: static unit component integration}
+          - {recipe: flutter, version: "3.50.4", only: static unit component accessibility}
+          - {recipe: ios, version: Swift package, only: static unit, os: macos-26}
+    defaults:
+      run:
+        shell: bash
+    env:
+      RECIPE: ${{ matrix.recipe }}
+      EXAMPLE: recipes/${{ matrix.recipe }}/example
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.recipe == 'python' && matrix.version || '3.13' }}
+
+      - name: Install the framework
+        run: python -m pip install -r requirements.txt
+
+      - name: Install Python packages
+        if: matrix.recipe == 'python'
+        run: python -m pip install -r "$EXAMPLE/requirements-dev.txt"
+
+      - name: Install gcovr
+        if: matrix.recipe == 'cpp'
+        run: python -m pip install gcovr==8.9
+
+      - name: Install Java
+        if: contains(fromJSON('["java", "kotlin", "android"]'), matrix.recipe)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.recipe == 'java' && matrix.version || '21' }}
+          cache: ${{ matrix.recipe == 'java' && 'maven' || 'gradle' }}
+          cache-dependency-path: recipes/${{ matrix.recipe }}/example/**/${{ matrix.recipe == 'java' && 'pom.xml' || '*.gradle.kts' }}
+
+      # The examples contain no wrapper, because its .jar cannot be reviewed.
+      - name: Create the Gradle wrapper
+        if: matrix.recipe == 'kotlin' || matrix.recipe == 'android'
+        env:
+          GRADLE: ${{ matrix.recipe == 'android' && '8.14.3' || '9.9.3' }}
+          CHECKSUM: ${{ matrix.recipe == 'android' && 'bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531' || '4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b' }}
+        run: |
+          mkdir "$RUNNER_TEMP/wrapper"
+          touch "$RUNNER_TEMP/wrapper/settings.gradle"
+          (cd "$RUNNER_TEMP/wrapper" && gradle wrapper --gradle-version "$GRADLE" --gradle-distribution-sha256-sum "$CHECKSUM")
+          cp -R "$RUNNER_TEMP/wrapper/gradle" "$RUNNER_TEMP/wrapper/gradlew" "$EXAMPLE/"
+
+      - name: Install .NET
+        if: matrix.recipe == 'dotnet'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ matrix.version }}
+
+      - name: Install Go
+        if: matrix.recipe == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.version }}
+          cache: false
+
+      - name: Install the Rust test tools
+        if: matrix.recipe == 'rust'
+        run: |
+          rustup component add clippy llvm-tools rustfmt
+          cd "$RUNNER_TEMP"
+          curl -fsSLo nextest.tar.gz https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSLo llvm-cov.tar.gz https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
+          echo "4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31  nextest.tar.gz" | sha256sum --check
+          echo "d01fe75620737e7319bedcee93cd3a44d312ed0c0702cff6d4ea3e1a1f98b482  llvm-cov.tar.gz" | sha256sum --check
+          tar -xzf nextest.tar.gz -C ~/.cargo/bin
+          tar -xzf llvm-cov.tar.gz -C ~/.cargo/bin
+          rustc --version
+
+      - name: Install PHP packages
+        if: matrix.recipe == 'php'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes php8.3-pcov
+          composer install --no-interaction --no-progress --working-dir "$EXAMPLE"
+
+      - name: Install Ruby
+        if: matrix.recipe == 'ruby'
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ matrix.version }}
+
+      - name: Install Ruby packages
+        if: matrix.recipe == 'ruby'
+        working-directory: recipes/ruby/example
+        run: bundle install
+
+      - name: Install Flutter
+        if: matrix.recipe == 'flutter'
+        env:
+          TAG: ${{ matrix.version }}
+        run: |
+          git clone --quiet --depth 1 --branch "$TAG" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Install Flutter packages
+        if: matrix.recipe == 'flutter'
+        run: |
+          (cd "$EXAMPLE" && flutter pub get)
+          dart pub global activate junitreport 2.0.2
+
+      # Maven Central sometimes answers "too many requests". Retry the download, never the tests.
+      - name: Download the Android libraries
+        if: matrix.recipe == 'android'
+        working-directory: ${{ env.EXAMPLE }}
+        run: |
+          for wait in 30 60 120 0; do
+            ./gradlew generateDebugUnitTestLintModel && exit 0
+            sleep "$wait"
+          done
+          exit 1
+
+      - name: Run the example
+        env:
+          ONLY: ${{ matrix.only }}
+        run: |
+          read -ra categories <<< "$ONLY"
+          python scripts/qa.py run "$EXAMPLE" --env local --only "${categories[@]}"
+
+      - name: Show what the Flutter formatter would change
+        if: ${{ failure() && matrix.recipe == 'flutter' }}
+        run: |
+          dart format "$EXAMPLE"
+          git diff -- "$EXAMPLE"
+
+      # Takes the paths from recipe.yaml, so a wrong path there fails here.
+      - name: Quality gate
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, ".")
+          from core.polyglot.contracts import load_recipe, load_rulebook
+
+          recipe = load_recipe(Path("recipes", os.environ["RECIPE"]), load_rulebook())
+          junit = [f"{os.environ['EXAMPLE']}/{path}" for path in recipe.reports.junit]
+          coverage = recipe.reports.coverage
+          gate = [
+              sys.executable, "scripts/qa.py", "gate", "--junit", *junit,
+              "--coverage", f"{coverage.format}:{os.environ['EXAMPLE']}/{coverage.path}",
+              "--markdown", os.environ["GITHUB_STEP_SUMMARY"],
+          ]
+          code = subprocess.run(gate).returncode
+          reports = [file.read_text("utf-8") for pattern in junit for file in Path().glob(pattern)]
+          labelled = [name for text in reports for name in re.findall(r'name="([^"]*\[P0\][^"]*)"', text)]
+          print("P0 tests:", *labelled, sep="\n  ", flush=True)
+          if not labelled:
+              sys.exit("The [P0] label did not reach the JUnit report")
+          sys.exit(code)
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.recipe }}-${{ strategy.job-index }}
+          path: |
+            recipes/${{ matrix.recipe }}/example/reports/
+            recipes/${{ matrix.recipe }}/example/target/*-reports/
+            recipes/${{ matrix.recipe }}/example/target/site/jacoco/jacoco.xml
+            recipes/${{ matrix.recipe }}/example/target/nextest/ci/junit.xml
+            recipes/${{ matrix.recipe }}/example/build/test-results/
+            recipes/${{ matrix.recipe }}/example/build/reports/
+            recipes/${{ matrix.recipe }}/example/app/build/test-results/
+            recipes/${{ matrix.recipe }}/example/app/build/reports/
+          retention-days: 7

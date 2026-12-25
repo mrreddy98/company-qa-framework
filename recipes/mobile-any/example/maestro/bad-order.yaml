@@ -1,0 +1,13 @@
+appId: ${MAESTRO_APP_ID}
+name: "[P1] explains a bad quantity"
+tags: [e2e]
+---
+- launchApp:
+    clearState: true
+- tapOn: "Unit price in cents"
+- inputText: "100"
+- tapOn: "Quantity"
+- inputText: "0"
+- hideKeyboard
+- tapOn: "Calculate"
+- assertVisible: "Error: quantity must be 1 to 999"

@@ -1,0 +1,8 @@
+# Only reads, so it may run against production.
+appId: ${MAESTRO_APP_ID}
+name: "[P0] [prod-safe] opens the order screen"
+tags: [e2e, prod-safe]
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Order"

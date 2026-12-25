@@ -1,0 +1,24 @@
+id: web-any
+name: Any website or web app, tested through the browser
+languages: [html, css, javascript, typescript]
+versions: {supported: ["22", "24"], tested: ["22"]} # Node.js; the app itself can use anything
+app_types: [web, pwa]
+detect:
+  files: [index.html, public/index.html, src/index.html, "templates/**/*.html"]
+priority: 10
+extends: []
+commands:
+  static: {tool: html-validate and Prettier, run: npm run test:static}
+  e2e: {tool: Playwright, run: npm run test:e2e}
+  accessibility: {tool: Playwright with axe-core, run: npm run test:a11y}
+  security: {tool: npm audit (dependencies only), run: npm run test:security}
+  visual: {tool: Playwright screenshots, run: npm run test:visual}
+  compatibility: {tool: Playwright browser matrix, run: npm run test:compat}
+alternatives:
+  e2e: [Cypress, WebdriverIO, Selenium]
+  accessibility: [pa11y]
+  static: [stylelint]
+reports:
+  junit: [reports/junit/*.xml]
+# No coverage: tests of a running site cannot see its source lines.
+verified: true # Chromium only; Firefox and WebKit are configured but were not run

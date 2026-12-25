@@ -1,0 +1,85 @@
+# Copy to bitbucket-pipelines.yml in your app and change the lines marked CHANGE.
+# In Repository settings > Repository variables, set:
+#   QA_REPO   address of company-qa-framework
+#   QA_REF    full commit SHA, so the rules change only when you decide
+#   JUNIT     for example reports/junit/*.xml, as in your recipe
+#   COVERAGE  for example lcov:reports/coverage/lcov.info, as in your recipe
+#   SMOKE     api for a backend, e2e for a web or mobile app
+# In Repository settings > Deployments, set TARGET_URL for Test, Staging and Production.
+image: python:3.13 # CHANGE: an image with your language and Python 3.11 or newer
+
+definitions:
+  scripts:
+    - script: &get-framework >-
+        export QA_HOME="$BITBUCKET_CLONE_DIR/.qa-framework"
+        && git clone --quiet "$QA_REPO" "$QA_HOME"
+        && git -C "$QA_HOME" checkout --quiet "$QA_REF"
+        && python -m pip install --quiet -r "$QA_HOME/requirements.txt"
+    - script: &test >-
+        code=0;
+        python "$QA_HOME/scripts/qa.py" run . --env local --stage "$TEST_STAGE" || code=$?;
+        python "$QA_HOME/scripts/qa.py" gate --app . --stage "$TEST_STAGE" --commit "$BITBUCKET_COMMIT"
+        --junit "$JUNIT" --coverage "$COVERAGE" --markdown reports/gate.md --json reports/gate.json || code=$?;
+        exit "$code"
+    - script: &smoke >-
+        APP_API__URL="$TARGET_URL" BASE_URL="$TARGET_URL"
+        python "$QA_HOME/scripts/qa.py" run . --env "$TARGET" --only "$SMOKE"
+
+pipelines:
+  pull-requests:
+    "**":
+      - step:
+          name: Test
+          script:
+            - *get-framework
+            - ./install.sh # CHANGE: install your app's packages
+            - export TEST_STAGE=pr
+            - *test
+          artifacts: [reports/**]
+
+  custom:
+    nightly: # start it from Pipelines > Schedules
+      - step:
+          name: Nightly test
+          script:
+            - *get-framework
+            - ./install.sh # CHANGE
+            - export TEST_STAGE=nightly
+            - *test
+          artifacts: [reports/**]
+
+  branches:
+    main:
+      - step:
+          name: Test
+          script:
+            - *get-framework
+            - ./install.sh # CHANGE
+            - export TEST_STAGE=merge
+            - *test
+          artifacts: [reports/**]
+      - step:
+          name: Deploy to dev
+          deployment: test
+          script:
+            - *get-framework
+            - ./deploy.sh dev # CHANGE
+            - export TARGET=dev
+            - *smoke
+      - step:
+          name: Deploy to stage
+          deployment: staging
+          script:
+            - *get-framework
+            - ./deploy.sh stage # CHANGE
+            - export TARGET=stage
+            - *smoke
+      - step:
+          name: Deploy to production
+          deployment: production
+          trigger: manual # someone presses the button; see README.md for who may
+          script:
+            - *get-framework
+            - ./deploy.sh prod # CHANGE
+            - export TARGET=prod
+            - *smoke # reads only; if this fails, roll back

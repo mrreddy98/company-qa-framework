@@ -1,0 +1,28 @@
+id: go
+name: Go
+languages: [go]
+versions: {supported: ["1.26", "1.27"], tested: ["1.26", "1.27"]}
+app_types: [api, library]
+detect:
+  files: [go.mod]
+priority: 40
+extends: [api-any]
+commands:
+  static: {tool: gofmt and go vet, run: 'test -z "$(gofmt -l .)" && go vet ./...'}
+  # One run covers unit and integration tests, so coverage is measured once.
+  unit: &tests
+    tool: go test
+    run: >-
+      mkdir -p reports/junit reports/coverage
+      && go run gotest.tools/gotestsum@v1.13.0 --junitfile reports/junit/unit.xml -- -race -coverpkg=./... -coverprofile=reports/coverage/cover.out ./...
+      && go run github.com/boumenot/gocover-cobertura@v1.6.0 < reports/coverage/cover.out > reports/coverage/cobertura.xml
+  integration: *tests
+alternatives:
+  static: [staticcheck, golangci-lint]
+  unit: [testify, go-junit-report]
+  integration: [Testcontainers]
+  security: [govulncheck, gosec]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
+verified: true

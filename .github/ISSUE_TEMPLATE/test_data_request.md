@@ -9,19 +9,19 @@ labels: ["qa", "test-data"]
 
 ### Request Details
 - **Application / Team:** `[App Name / Squad]`
-- **Environment Target:** `Local / Ephemeral PR / QA Integration / Staging / Load` *(Production prohibited)*
+- **Environment Target:** `local / dev / staging` *(never prod)*
 - **Requester / Owner:** `@github-handle`
 - **Needed By (UTC):** `YYYY-MM-DD`
-- **Linked Requirement / Test Suite:** `REQ-XXX / apps/<app>/tests/...`
+- **Linked Requirement / Test Suite:** `REQ-XXX / test name`
 
 ### Data Type & Classification
 - **Generation Approach (check one):**
-  - [ ] **Synthetic Generation (Default — preferred)** via `TestDataFactory` / scripted fixture
+  - [ ] **Synthetic Generation (Default — preferred)** with a seeded script or fixture
   - [ ] **Approved Masked Subset (Exception — requires Security/DPO approval below)**
 - **Data Classification:** `Public / Internal / Confidential (vault only)` — *(Restricted/Real PII prohibited)*
 - **Entities / Volume Needed:** `[e.g., 50 synthetic users across 3 RBAC roles, 200 catalog records]`
-- **Seed / Determinism Requirement:** `[e.g., seed=20261224, exact Decimal ROUND_HALF_UP]`
-- **Namespacing Prefix:** `[e.g., unique_run_tag("qa_load")]`
+- **Seed / Determinism Requirement:** `[e.g., seed=20261224]`
+- **Namespacing Prefix:** `[e.g., qa_load_<run id>]`
 
 ### Edge Cases / Distributions Required
 - [ ] Boundary values (`min-1, min, min+1, max-1, max, max+1`)

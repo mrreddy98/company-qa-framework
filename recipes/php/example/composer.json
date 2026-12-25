@@ -1,0 +1,15 @@
+{
+    "name": "example/orders",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.3"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": { "Orders\\": "src/" }
+    }
+}

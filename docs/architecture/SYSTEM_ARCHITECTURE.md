@@ -1,166 +1,102 @@
-# System Architecture — Company QA Framework
+# System Architecture
 
-> **Scope:** Company-wide, application-agnostic QA & SDET automation monorepo (`company-qa-framework`).
-> **Python Runtime:** 3.11+ | **Core Stack:** `pytest`, `httpx`, `pydantic` v2, `jsonschema`, `openpyxl`, `allure-pytest`, `Playwright` (optional).
-
----
-
-## 1. Architectural Principles
-
-1. **Zero Coupling to Product Source Code:** This repository holds **zero** application source code and **zero** production database drivers. Every System Under Test (SUT) is verified strictly over its public contracts (HTTP APIs, OpenAPI/JSON schemas, browser DOM, CLI outputs).
-2. **Write Shared Plumbing Once:** Authentication helpers, redacted HTTP logging, retry/timeout defaults, DDT loaders, Excel audit generators, and Playwright trace hooks live exclusively in `core/` and `fixtures/`.
-3. **One Onboarding Pattern for Every App:** Every company service receives an isolated namespace under `apps/<app_name>/` scaffolded from `apps/_template/`.
-4. **Offline-First Core Verification:** Changes to `core/` and `examples/` must pass 100% offline via `pytest -m "core or example"` without requiring live servers, VPNs, or external credentials.
-5. **Audit-Ready Evidence by Default:** Every CI execution produces machine-readable JUnit XML, Allure result bundles, and styled Excel DDT workbooks (`Summary_Dashboard` + `Execution_Results`).
+One rulebook for every app, one recipe per stack, one command to run and judge the tests. The reasons are in [ADR-007](../adr/ADR-007-rulebook-and-recipes.md).
 
 ---
 
-## 2. Layered Monorepo Architecture
-
-```mermaid
-flowchart TD
-    subgraph L1["Layer 1: Execution & Governance (CI/CD)"]
-        GH["GitHub Actions Workflows<br/>(PR Gate / Nightly / Security / Release)"]
-        MK["Makefile & CLI Scripts<br/>(scripts/)"]
-    end
-
-    subgraph L2["Layer 2: Test Suites & Non-Functional Lanes"]
-        APPS["apps/&lt;app&gt;/tests/<br/>(api / ddt / e2e)"]
-        SELF["tests_self/<br/>(Offline Core Self-Tests)"]
-        EX["examples/<br/>(Reference DDT & Patterns)"]
-        NF["non_functional/<br/>(k6 / Locust / Semgrep / Trivy / Gitleaks / axe-core)"]
-        MQA["manual_qa/<br/>(RTM / Charters / Templates)"]
-        BRU["api_collections/<br/>(Bruno Manual Requests)"]
-    end
-
-    subgraph L3["Layer 3: Application Adapters (Per-App Isolation)"]
-        AC["apps/&lt;app&gt;/client.py &amp; routes.py"]
-        AS["apps/&lt;app&gt;/schemas.py &amp; assertions.py"]
-        AP["apps/&lt;app&gt;/pages/ (Page Objects)"]
-        AD["apps/&lt;app&gt;/data/ (CSV Test Matrices)"]
-    end
-
-    subgraph L4["Layer 4: Pytest Fixture Orchestration"]
-        CF["conftest.py"]
-        FS["fixtures/settings.py"]
-        FP["fixtures/playwright.py (Traces &amp; Screenshots)"]
-    end
-
-    subgraph L5["Layer 5: Shared Core Library (App-Agnostic)"]
-        CFG["core/config.py (pydantic-settings)"]
-        LOG["core/logger.py (Secret Redaction)"]
-        HTTP["core/http/ (BaseClient &amp; httpx Hooks)"]
-        ASS["core/assertions/ (Diffs &amp; Draft 2020-12 Schema)"]
-        DDT["core/ddt/ (CSV/XLSX Loader &amp; Reporter)"]
-        UI["core/ui/ (BasePage)"]
-        FK["core/fakers.py (Deterministic Data &amp; Decimal)"]
-    end
-
-    subgraph L6["Layer 6: Reporting &amp; Audit Artifacts"]
-        AL["Allure Results / HTML"]
-        XL["Styled XLSX Audit Workbook &amp; CSV"]
-        JU["JUnit XML &amp; Playwright Traces"]
-        SB["CycloneDX SBOM &amp; SARIF Security Reports"]
-    end
-
-    GH --> MK
-    GH --> APPS
-    GH --> SELF
-    GH --> EX
-    GH --> NF
-    MK --> SELF
-    MK --> DDT
-
-    APPS --> AC
-    APPS --> AS
-    APPS --> AP
-    APPS --> AD
-    APPS --> CF
-
-    AC --> HTTP
-    AS --> ASS
-    AP --> UI
-    AD --> DDT
-
-    CF --> FS
-    CF --> FP
-    FS --> CFG
-    FP --> CFG
-
-    HTTP --> LOG
-    HTTP --> CFG
-    DDT --> ASS
-    SELF --> L5
-    EX --> L5
-
-    APPS --> L6
-    SELF --> L6
-    NF --> SB
-```
-
----
-
-## 3. Separation of Concerns & Directory Contract
-
-| Directory | Owner | Responsibility | Allowed Imports |
-| :--- | :--- | :--- | :--- |
-| `core/` | `@company/sdet-core` | App-agnostic HTTP client, `BasePage`, config, redacted logger, assertions, JSON schema validation, CSV/XLSX DDT engine, deterministic fakers | Standard library + `requirements.txt` packages only. **Zero** imports from `apps/`, `examples/`, or `fixtures/`. |
-| `fixtures/` | `@company/sdet-core` | Shared `pytest` fixtures (`settings`, Playwright `traced_page`, `ui_context_options`, failure screenshot/trace hooks) | `core/`, `pytest`, `allure` (lazy import Playwright). |
-| `apps/_template/` | `@company/qa-leads` | Canonical blueprint copied for every newly onboarded company service | `core/`, `fixtures/`. |
-| `apps/<app_name>/` | App Squad + `@company/qa-leads` | App-specific routes enum, Pydantic v2 schemas, typed API client, domain assertions, Page Objects, CSV matrices, and tests (`api/`, `ddt/`, `e2e/`) | `core/`, `fixtures/`, and **only its own** `apps/<app_name>/` package. |
-| `tests_self/` | `@company/sdet-core` | Fast offline unit tests guaranteeing `core/` never regresses | `core/`, `pytest`, stdlib (`httpx.MockTransport`). |
-| `examples/` | `@company/sdet-core` | Runnable reference implementations demonstrating inline & CSV DDT patterns | `core/`, `examples/`. |
-| `scripts/` | `@company/platform-arch` | Developer & CI CLIs (e.g., `run_ddt_audit.py`, scaffolding utilities) | `core/`, stdlib, `examples/`. |
-| `non_functional/` | `@company/platform-arch` / `@company/security` | k6 & Locust load tests, Semgrep rules, Trivy config, Gitleaks config, accessibility budgets | Standalone tool configs & JS/Python scripts. |
-| `manual_qa/` | `@company/qa-leads` | Exploratory charters, Requirement Traceability Matrix (RTM) templates, manual test case standards | Markdown / CSV only. |
-| `api_collections/` | App Squad | Bruno manual exploratory collections mirroring `apps/<app>/routes.py` | `.bru` / `bruno.json` only. |
-
----
-
-## 4. Strict Dependency Direction Rules
-
-To prevent circular imports and "big ball of mud" drift as dozens of company teams contribute:
+## 1. The big picture
 
 ```mermaid
 flowchart LR
-    T["apps/&lt;app&gt;/tests/"] --> P["apps/&lt;app&gt;/ (client, routes, schemas, assertions, pages)"]
-    T --> FX["fixtures/"]
-    P --> FX
-    P --> C["core/"]
-    FX --> C
-    S["tests_self/"] --> C
-    SC["scripts/"] --> C
-    C -. "FORBIDDEN" .-x P
-    C -. "FORBIDDEN" .-x FX
-    A1["apps/app_a/"] -. "FORBIDDEN" .-x A2["apps/app_b/"]
+    subgraph APP["App repository (any language)"]
+        CODE["App code"]
+        TESTS["Tests, owned by the developers"]
+        CFG["qa.yaml, quarantine.json (optional)"]
+        CI["CI file"]
+    end
+    subgraph QA["This repository, pinned to one commit"]
+        RB["rulebook/<br/>what to test, gates, environments"]
+        RC["recipes/<br/>how, per stack"]
+        CLI["scripts/qa.py<br/>plan, run, gate"]
+        PG["core/polyglot/<br/>reads apps and reports"]
+        MQ["manual_qa/<br/>checklists"]
+    end
+    CI --> CLI
+    CLI --> PG
+    PG --> RB
+    PG --> RC
+    PG --> CFG
+    CLI -- "run" --> TESTS
+    TESTS --> CODE
+    TESTS -- "JUnit XML + coverage" --> CLI
+    CLI -- "pass or fail" --> CI
 ```
 
-- **Rule 1 (No upward imports):** `core/` MUST NEVER import from `fixtures/`, `apps/`, `examples/`, or `scripts/`.
-- **Rule 2 (No horizontal cross-app imports):** `apps/payments/` MUST NEVER import from `apps/orders/`. If two apps share a helper, promote it to `core/` via PR reviewed by `@company/sdet-core`.
-- **Rule 3 (Optional dependency isolation):** `playwright` and `locust` live in `requirements-e2e.txt`, not `requirements.txt`. Core API/DDT pipelines must remain installable and runnable without installing Chromium binaries.
-- **Rule 4 (Zero raw URLs or secrets in tests):** Every HTTP path is declared in `apps/<app>/routes.py` (`APIRoutes(str, Enum)`), and every base URL/credential comes from `FrameworkSettings` / `pydantic-settings`.
+1. `plan` detects the stack, reads the rulebook and lists what the app must test and what is missing.
+2. `run` starts the app's own test commands for one environment and stage.
+3. `gate` reads the reports and applies the rulebook. It does not care which language wrote them.
 
 ---
 
-## 5. Scaling to 10–50+ Company Applications
+## 2. What lives where
 
-| Growth Dimension | How This Architecture Scales |
+| In the app's repository | In this repository |
 | :--- | :--- |
-| **Directory Isolation** | Each application owns `apps/<app>/` and `api_collections/<app>/`. `.github/CODEOWNERS` routes reviews automatically to the owning squad. |
-| **Configuration Isolation** | Nested environment prefixes via `env_nested_delimiter="__"` (`<APP>_API__URL`, `<APP>_API__TIMEOUT`, `<APP>_WEB__URL`) allow unlimited apps in one `.env` or CI runner without key collisions. |
-| **Marker-Based Selective Execution** | `pytest.ini` uses `--strict-markers`. Each app registers a marker (e.g., `orders`, `billing`), enabling targeted PR runs (`pytest apps/orders -m "api and not flaky"`) and full nightly sweeps. |
-| **Horizontal CI Sharding** | `pytest-xdist` (`-n auto`) parallelizes stateless API and DDT tests across CPU cores; GitHub Actions matrices split suites per app or Python version. |
-| **Independent Test Data** | Deterministic `QA_SEED` + `core/fakers.py` + API-first setup/teardown guarantee tests run safely in parallel with zero shared-state collisions. |
-| **Controlled Core Evolution** | `tests_self/` runs offline on every PR, protecting all onboarded apps from regressions in shared `core/` helpers. |
-| **Lifecycle & Deprecation** | Sunsetting an app requires removing only `apps/<app>/`, `api_collections/<app>/`, its marker in `pytest.ini`, and its `.env.example` / `CODEOWNERS` block. |
+| Code, tests, test data | Rules, gate values, environments |
+| `qa.yaml` with its own tools and waivers | Recipes with small invented examples |
+| `quarantine.json` | `qa.py` and the shared Python helpers |
+| CI file and addresses; secrets in the secret store | CI templates, manual checklists, guides |
+
+No real application is stored here. `apps/` holds only a blank Python template.
 
 ---
 
-## 6. Runtime Request & Failure-Evidence Flow
+## 3. Folders
 
-1. **Configuration Load:** `fixtures/settings.py` instantiates `FrameworkSettings` (reading OS environment variables, falling back to local `.env` when present).
-2. **Client Creation:** App fixtures construct `create_http_client(config)` from `core/http/base_client.py`, attaching `log_request_event_hook` and `log_response_event_hook`.
-3. **Safe Logging:** Hooks log method, URL, status code, and latency through `SecretRedactingFormatter` in `core/logger.py`, masking Bearer tokens and sensitive JSON keys (`password`, `token`, `secret`, `api_key`, `authorization`).
-4. **Validation & Diffing:** Responses are verified via Pydantic v2 models, Draft 2020-12 JSON Schema (`core/assertions/schema.py`), and `compute_field_diffs` (`core/assertions/base.py`).
-5. **UI Failure Forensics:** For browser specs using `traced_page` (`fixtures/playwright.py`), failures automatically capture a full-page screenshot and Playwright trace ZIP and attach both to the Allure report.
-6. **Audit Artifact Generation:** `scripts/run_ddt_audit.py` and `core/ddt/reporter.py` persist styled Excel audit workbooks (`Summary_Dashboard` + `Execution_Results`) with UTC timestamps and per-row latency.
+| Folder | Purpose | Main reviewers |
+| :--- | :--- | :--- |
+| `rulebook/` | Categories, gates, environments, recipe contract | QA leads, architects |
+| `recipes/<id>/` | Tools, commands, CI file and example for one stack | SDETs, architects |
+| `ci/` | Pipelines for GitLab, Azure DevOps, Bitbucket, Jenkins | Architects |
+| `scripts/` | `qa.py`, `new_app.py` and checks | Architects, SDETs |
+| `core/polyglot/` | Detects stacks, reads JUnit and coverage, applies gates | SDETs |
+| other `core/`, `fixtures/` | Python helpers for API, browser, data-driven and database tests | SDETs |
+| `apps/_template/` | Blank Python suite that `new_app.py` copies into an app | SDETs, QA leads |
+| `tests_self/`, `examples/` | Tests of this framework; small samples that need no server | SDETs |
+| `manual_qa/`, `docs/` | Checklists and guides | QA leads |
+| `non_functional/` | Load scripts, scanner settings | Architects, security |
+| `api_collections/` | Blank Bruno collections for REST and GraphQL | QA leads |
+
+The binding list of reviewers is [`CODEOWNERS`](../../.github/CODEOWNERS).
+
+---
+
+## 4. Two kinds of tests
+
+| | Inside the code | From outside |
+| :--- | :--- | :--- |
+| Categories | `unit`, `component`, most `integration` | `api`, `e2e` and most others |
+| Language | The app's own | Python for APIs, TypeScript for browsers, Maestro for phones, by default |
+| Survives a rewrite of the app | No | Yes |
+
+---
+
+## 5. Rules for this repository
+
+- `core/` never imports from `fixtures/`, `apps/`, `examples/` or `scripts/`.
+- One app's suite never imports another's. Something two apps need belongs in `core/`.
+- `playwright` and `locust` are optional (`requirements-e2e.txt`). Everything else runs without a browser.
+- No fixed URLs or secrets in code. They come from environment variables.
+- Self-tests and examples need no network.
+- Every third-party tool can be replaced without changing the rulebook.
+
+---
+
+## 6. Many apps
+
+| Question | Answer |
+| :--- | :--- |
+| How does a rule change reach 50 apps? | Each app pins a commit and upgrades by pull request: [versions](../reference/ENTERPRISE_ROLLOUT.md#6-versions-of-this-framework) |
+| What about a monorepo? | `qa.py plan` finds the apps inside it and plans each one |
+| New language? | Add a folder in `recipes/`; the core does not change |
+| An app is retired? | Nothing to clean up here |

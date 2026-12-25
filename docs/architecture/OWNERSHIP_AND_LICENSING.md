@@ -1,32 +1,32 @@
 # Ownership, Third-Party Licensing & Supply-Chain Policy
 
-> **Principle:** Complete internal ownership, zero hidden SaaS runtime dependencies, permissive open-source licensing only, and reproducible dependency pinning.
+The framework is written here. We copy nothing from other QA frameworks, starter kits or templates: [ADR-007](../adr/ADR-007-rulebook-and-recipes.md). Test runners, libraries and scanners are building blocks that can be replaced.
 
 ---
 
-## 1. Zero-External-Dependency Guarantee
+## 1. What we depend on
 
-This framework is engineered to operate fully inside an enterprise network, air-gapped CI runner, or offline developer laptop:
-
-- **Zero mandatory paid SaaS dependencies:** Test execution, validation, Excel audit reporting, Allure result generation, and security scanning all run using open-source tools executed locally or on self-hosted/GitHub runners.
-- **Zero telemetry phones home:** No test helper or assertion framework transmits test payloads, URLs, or execution metrics to third-party vendors.
-- **Offline-first core suite:** `pytest -m "core or example"` and `python scripts/run_ddt_audit.py` require **zero** outbound internet connections once dependencies are installed.
-- **Clean attribution:** Architectural patterns adapted from open-source references are documented in the root [`LICENSE`](../../LICENSE) file and preserved cleanly.
+- **No paid service is needed.** Everything can run on your own machines or CI runners.
+- **Our code sends no test data to third parties.** Third-party tools have their own settings; check whether they report usage before you use them on private code.
+- **`qa.py`, the self-tests and the examples in `examples/` need no network** once Python packages are installed. Recipe examples may download packages for their language.
+- **Earlier versions** contained some adapted open-source code. It has been rewritten; the notice stays in [`LICENSE`](../../LICENSE) because the Git history still holds it.
 
 ---
 
-## 2. Third-Party Open-Source License Policy
+## 2. Licences of dependencies
 
-Every runtime and CI dependency added to `requirements.txt`, `requirements-e2e.txt`, or `non_functional/` must pass license screening before merge.
+Check the licence before you add a package, here or in a recipe. Your legal team has the last word.
 
-| Category | Approved Licenses | Policy Action |
+| Group | Licences | What to do |
 | :--- | :--- | :--- |
-| **Permissive (Preferred)** | MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PSF-2.0, MPL-2.0 (weak copyleft, file-level) | **Auto-approved** with attribution preserved in SBOM |
-| **Conditional / Review Required** | LGPL-2.1, LGPL-3.0, EPL-2.0 | Requires Legal + `@company/platform-arch` written approval confirming dynamic linking / CLI-only usage |
-| **Strong Copyleft (Prohibited in Libraries)** | GPL-2.0, GPL-3.0, AGPL-3.0, SSPL | **Blocked** from `requirements.txt` / `requirements-e2e.txt`. Standalone CLI scanners (if run externally) require Legal clearance |
-| **Commercial / Unlicensed** | Missing license, proprietary EULA, non-commercial-only | **Blocked** without Procurement & Legal sign-off |
+| Fine | MIT, Apache-2.0, BSD, ISC, PSF-2.0, MPL-2.0 | Use |
+| Ask first | LGPL, EPL-2.0 | Architects and legal approve |
+| Not as a library | GPL, AGPL, SSPL | Only as a separate command-line tool, after legal approves |
+| No | No licence, or not for commercial use | Do not use |
 
-### Current Core Dependency Inventory
+### Packages used by this repository
+
+Language-specific tools are listed in each `recipes/<id>/recipe.yaml`.
 
 | Package | File | Purpose | License Class |
 | :--- | :--- | :--- | :--- |
@@ -38,53 +38,37 @@ Every runtime and CI dependency added to `requirements.txt`, `requirements-e2e.t
 | `Faker` | `requirements.txt` | Deterministic synthetic test data | MIT (Permissive) |
 | `openpyxl` | `requirements.txt` | Styled XLSX audit workbook generation | MIT (Permissive) |
 | `allure-pytest` | `requirements.txt` | Allure result & attachment adapter | Apache-2.0 (Permissive) |
+| `PyYAML` | `requirements.txt` | Reads the rulebook and recipes | MIT (Permissive) |
 | `ruff` | `requirements.txt` | Python linter & formatter | MIT (Permissive) |
 | `playwright` / `pytest-playwright` | `requirements-e2e.txt` | Browser automation & trace capture | Apache-2.0 (Permissive) |
 | `locust` | `requirements-e2e.txt` | Python load testing template | MIT (Permissive) |
 
-> **Governance Note:** Run an automated license check or inspect the CycloneDX SBOM (`sbom.cdx.json`) whenever upgrading or adding dependencies via PR.
-
 ---
 
-## 3. SBOM Generation (CycloneDX via Trivy)
+## 3. SBOM
 
-A Software Bill of Materials (SBOM) is automatically produced in **CycloneDX JSON** format on a weekly schedule and on every release gate run via [`.github/workflows/security-and-sbom.yml`](../../.github/workflows/security-and-sbom.yml) and [`.github/workflows/release-gate.yml`](../../.github/workflows/release-gate.yml).
+A software bill of materials lists every package in a build. When a new vulnerability is announced, it tells you in minutes whether you are affected.
 
-### Generate an SBOM Locally
+This repository creates one in CycloneDX format on every pull request, every week and in the release check. For your app:
 
 ```bash
-trivy fs --format cyclonedx --output reports/sbom.cdx.json --skip-dirs .venv .
+trivy fs --format cyclonedx --output reports/sbom.cdx.json .
 ```
 
-### What the SBOM Captures
-- Exact package name, resolved version, and Package URL (`purl`).
-- Direct and transitive dependency tree from `requirements.txt` / `requirements-e2e.txt`.
-- Detected license metadata (where published in package manifests).
-- Baseline inventory enabling rapid blast-radius assessment during zero-day CVE disclosures.
-
-### Retention
-- Upload `sbom.cdx.json` as an immutable CI artifact retained for **90 days** (minimum; archive release SBOMs permanently in your enterprise artifact vault for SOC 2 / ISO 27001 / FDA / PCI audit compliance as applicable).
+Keep the SBOM of each release with its [other evidence](../reference/ENTERPRISE_ROLLOUT.md#4-evidence-to-keep). CI storage expires.
 
 ---
 
-## 4. Internal Mirroring & Version Pinning Policy
+## 4. Versions
 
-| Requirement | Standard |
-| :--- | :--- |
-| **Upper & Lower Bounds** | Every package in `requirements.txt` and `requirements-e2e.txt` declares a compatible range (e.g., `httpx>=0.28,<1`) to prevent surprise major-version breakage. |
-| **Reproducible Release Builds** | For regulated release gates, export a hash-verified lockfile (`pip-compile --generate-hashes` or `uv lock`) in an internal build job and archive it alongside `sbom.cdx.json`. |
-| **Internal Registry Mirror** | In air-gapped or MNC networks, mirror PyPI packages and Playwright browser binaries through an internal caching proxy (e.g., Artifactory, Nexus, or Google Artifact Registry) configured via `PIP_INDEX_URL`. |
-| **GitHub Actions Pinning** | Pin actions to immutable release tags (or 40-char commit SHAs in hardened orgs). Never reference `@main` or `@master`. |
-| **Automated Dependency Hygiene** | [`.github/dependabot.yml`](../../.github/dependabot.yml) groups weekly `pip` and `github-actions` updates into manageable PRs with bounded PR limits. |
-| **New Dependency Checklist** | Before adding a new package, confirm: (1) permissive license, (2) active maintenance (< 12 mo since last release), (3) zero Critical/High CVEs in Trivy, (4) cannot be cleanly solved with stdlib or existing `core/` utilities. |
+- Set a lower and an upper limit for each package here. Apps commit the lock file of their language.
+- For a release that must be repeatable, also store hashes (`pip-compile --generate-hashes`, `uv lock` or the same for your language).
+- Pin CI actions and images: [safe pipelines](CICD_QUALITY_GATES.md#4-safe-pipelines).
+- In a closed network, use an internal mirror for packages and browser files.
+- Before you add a package: is the licence fine, is it maintained, is it free of critical and high findings, and can you do without it?
 
 ---
 
-## 5. Repository Ownership Summary
+## 5. Who reviews what
 
-Detailed path-level review ownership is enforced in [`.github/CODEOWNERS`](../../.github/CODEOWNERS):
-
-- **`@company/sdet-core`** — `core/`, `fixtures/`, `tests_self/`, `examples/`
-- **`@company/qa-leads`** — `docs/qa_strategy/`, `manual_qa/`, `apps/_template/`, DDT standards
-- **`@company/platform-arch`** — `docs/architecture/`, `docs/adr/`, `docs/onboarding/`, `scripts/`, `.github/workflows/`, `non_functional/load/`, `non_functional/accessibility/`
-- **`@company/security`** — `non_functional/security/`, secret-scanning configs, `.github/CODEOWNERS`, `.github/dependabot.yml`
+The folder list is in [system architecture](SYSTEM_ARCHITECTURE.md#3-folders). The binding list is [`CODEOWNERS`](../../.github/CODEOWNERS). It names one owner today. Give each folder its own team before you require reviews from code owners.

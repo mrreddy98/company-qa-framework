@@ -1,0 +1,22 @@
+id: desktop-any
+name: Desktop app
+languages: [javascript, typescript]
+versions: {supported: ["Electron 45"], tested: ["Electron 45"]}
+app_types: [desktop]
+detect:
+  contains: {package.json: ['"electron"']}
+priority: 45
+extends: []
+commands: # Electron; for native apps, see the README
+  static: {tool: TypeScript, run: npm run typecheck}
+  unit: {tool: "node:test", run: npm run test:unit}
+  e2e: {tool: Playwright, run: npm run test:e2e}
+  accessibility: {tool: Playwright with axe-core, run: npm run test:e2e}
+  security: {tool: Trivy, run: 'trivy fs --exit-code 1 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig --skip-dirs .qa-framework .'}
+alternatives:
+  unit: [Vitest, Jest]
+  e2e: [WinAppDriver, FlaUI, XCUITest, Dogtail]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: reports/coverage/lcov.info}
+verified: true # Electron on Linux only

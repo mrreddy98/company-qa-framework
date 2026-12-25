@@ -23,12 +23,12 @@ We adopt an explicit **`@pytest.mark.flaky` quarantine lane governed by a strict
    ```
 2. **Isolation from Blocking Gates:**
    - PR & Smoke gates execute `-m "not flaky"`, keeping merge feedback trustworthy and fast.
-   - `nightly-regression.yml` executes `-m flaky` in a dedicated non-blocking lane (`continue-on-error: true`) so signal is **still collected** every night rather than silenced.
+   - Quarantined tests keep running in the app's own pipeline. The gate lists them but does not let them block.
 3. **Mandatory 5-Business-Day SLA:** Every quarantined test must reach one of three outcomes within **5 business days**:
    - **Fixed** (root cause eliminated — race condition, wait, test-data isolation, or product bug) and `@pytest.mark.flaky` removed.
    - **Demoted / Rewritten** (e.g., brittle UI check replaced by deterministic API contract test).
    - **Deleted** (proven redundant or obsolete) with owner approval.
-4. **Release Gate Rule:** No P0/P1 critical-path test may remain quarantined through a production release without an explicit, documented Go/No-Go waiver from `@company/qa-leads`.
+4. **Release Gate Rule:** A P0 or P1 test can never be quarantined. Fix it, or fix the product.
 5. **No Blanket Retries:** We do **not** configure global auto-retries (`--reruns 3`) on blocking PR gates, because retries mask real intermittent production bugs and inflate CI runtime.
 
 ## Consequences

@@ -4,11 +4,12 @@ All rights reserved unless otherwise noted.
 
 Third-Party Attributions
 ------------------------
-Architectural patterns in `core/http/` (BaseClient, httpx event hooks),
-`core/assertions/schema.py` (Draft 2020-12 JSON Schema validation), and
-`.github/workflows/qa-pipeline.yml` (Allure CI reporting) were adapted from
-Nikita Filonov's `python-api-tests` reference project, licensed under the
-Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Version 1.0.0 of `core/http/base_client.py`, `core/http/event_hooks.py`,
+`core/assertions/schema.py` and the reporting steps of
+`.github/workflows/qa-pipeline.yml` contained code adapted from Nikita Filonov's
+`python-api-tests`, licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Those parts have since been
+rewritten. This notice covers the older version kept in the Git history.
 
 Page Object Model (`core/ui/base_page.py`, `apps/*/pages/`) follows standard
 Playwright Page Object design patterns implemented cleanly from scratch.

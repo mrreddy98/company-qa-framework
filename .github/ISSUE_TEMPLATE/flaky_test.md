@@ -1,43 +1,34 @@
 ---
 name: Flaky Test Quarantine
-about: Quarantine an intermittent test with @flaky marker and enforce the 5-business-day fix-or-delete SLA
+about: A P2 to P4 test that passes and fails on the same code. Fix or delete it within 5 business days
 title: "[FLAKY] "
 labels: ["qa", "flaky", "rca:flaky"]
 ---
 
-> **Policy:** See [`docs/qa_strategy/FLAKINESS_GOVERNANCE.md`](../../docs/qa_strategy/FLAKINESS_GOVERNANCE.md). Quarantined tests run in the non-blocking nightly lane (`-m flaky`) and **must be fixed or deleted within 5 business days**.
+> **P0 or P1 test? Do not quarantine it.** Fix it now. [All rules](https://github.com/mrreddy98/company-qa-framework/blob/main/docs/qa_strategy/FLAKINESS_GOVERNANCE.md).
 
-### Quarantined Test Identification
-- **Test Node ID:** `apps/<app>/tests/path/to/test_file.py::TestClass::test_name`
-- **Application / Suite:** `[app name / smoke | api | e2e | regression | concurrency]`
-- **Assigned Owner:** `@github-handle`
-- **Quarantine Date (UTC):** `YYYY-MM-DD`
-- **Hard SLA Due Date (+5 business days):** `YYYY-MM-DD`
-- **Quarantine PR Link:** `[#PR]`
+### Test
+- **Test ID, as printed by the gate:**
+- **App and category:** `[app / unit, api, e2e …]`
+- **Owner:** `@handle`
+- **Quarantined on / fix by (5 business days):** `YYYY-MM-DD` / `YYYY-MM-DD`
+- **Pull request with the `[flaky]` label and the `quarantine.json` entry:** `#`
 
-### Flake Metrics & Evidence
-- **Observed Flake Rate (7-day rolling):** `[e.g., 3 failures / 20 runs = 15%]`
-- **Failing CI Run URL(s):**
-  - Run 1: `[URL]`
-  - Run 2: `[URL]`
-- **Trace / Allure / Log Link:** `[URL — ensure secrets/PII redacted]`
-- **Error Signature / Assertion Snippet:**
-  ```text
-  [Paste concise failure traceback]
-  ```
+### Evidence
+- **How often:** `[e.g. 3 failures in 20 runs]`
+- **Failing and passing run on the same commit:** `[URL]` / `[URL]`
+- **Error, trace or log (no secrets):**
 
-### Root-Cause Classification *(check all suspected)*
-- [ ] Timing / async wait / blind sleep (`time.sleep` or missing `expect_visible` / `wait_for_api_response`)
-- [ ] Shared mutable state / test-data collision under `-n auto`
-- [ ] Order dependence between tests
-- [ ] Unseeded randomness / clock / timezone / float rounding drift
-- [ ] Brittle CSS/XPath selector
-- [ ] External / third-party sandbox or network instability
-- [ ] Environment / infra resource contention
-- [ ] Genuine intermittent **product bug** (if confirmed, re-label & link `bug_report.md`!)
+### Likely cause
+- [ ] Waiting for a fixed time instead of the result
+- [ ] Shared data, or tests that run in parallel
+- [ ] Depends on another test or on the order
+- [ ] Random data, clock or time zone
+- [ ] Selector tied to the layout
+- [ ] Outside service, network or overloaded machine
+- [ ] **A real product bug.** Open a bug report instead
 
-### Fix-or-Delete Resolution Checklist
-- [ ] Root cause documented in a comment below (no blind timeout inflation or infinite retries)
-- [ ] **Option A (Fixed):** Passed **10/10 consecutive runs** (parallel `-n auto` where applicable) AND `@pytest.mark.flaky` marker removed
-- [ ] **Option B (Deleted):** Verified redundant or obsolete; RTM coverage verified intact
-- [ ] Final `rca:*` label confirmed (`rca:flaky` / `rca:test-bug` / `rca:env-data-issue` / `rca:product-bug`)
+### Done when
+- [ ] The cause is written in a comment
+- [ ] **Fixed:** 10 passes in a row, label and entry removed; **or deleted:** the risk is still covered elsewhere
+- [ ] The final `rca:*` label is set

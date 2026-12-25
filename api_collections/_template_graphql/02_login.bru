@@ -1,0 +1,39 @@
+meta {
+  name: Login
+  type: graphql
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}{{graphqlPath}}
+  body: graphql
+  auth: none
+}
+
+body:graphql {
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
+      accessToken
+    }
+  }
+}
+
+body:graphql:vars {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200 && res.body.data && res.body.data.login) {
+    bru.setEnvVar("token", res.body.data.login.accessToken);
+  }
+}
+
+tests {
+  test("login returns a token", function() {
+    expect(res.body.errors).to.equal(undefined);
+    expect(res.body.data.login.accessToken).to.be.a("string");
+  });
+}

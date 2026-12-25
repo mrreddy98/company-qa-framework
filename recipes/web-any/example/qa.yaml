@@ -1,0 +1,7 @@
+recipes: [web-any]
+
+# Production runs only when the app names a command for it. QA_ENV=prod limits it to [prod-safe] tests.
+environments:
+  prod:
+    commands:
+      e2e: { tool: Playwright, run: "npm run test:e2e" }

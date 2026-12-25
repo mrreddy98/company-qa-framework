@@ -1,0 +1,23 @@
+id: kotlin
+name: Kotlin backend
+languages: [kotlin, java]
+versions: {supported: ["2.5"], tested: ["2.5"]}
+app_types: [api, library]
+detect:
+  contains:
+    build.gradle.kts: ['kotlin("jvm")', org.jetbrains.kotlin.jvm, plugins.kotlin.jvm]
+    build.gradle: [org.jetbrains.kotlin.jvm]
+priority: 50
+extends: [api-any]
+commands:
+  static: {tool: Kotlin compiler with warnings as errors, run: ./gradlew compileTestKotlin}
+  # One run covers unit and integration tests, so coverage is measured once.
+  unit: {tool: JUnit and Kover, run: ./gradlew test koverXmlReport}
+  integration: {tool: JUnit and Testcontainers, run: ./gradlew test koverXmlReport}
+alternatives:
+  static: [ktlint, detekt]
+  unit: [Kotest, MockK, JaCoCo]
+reports:
+  junit: [build/test-results/**/*.xml]
+  coverage: {format: jacoco, path: build/reports/kover/report.xml}
+verified: true

@@ -1,0 +1,24 @@
+id: rust
+name: Rust
+languages: [rust]
+versions: {supported: ["1.91", "1.100"], tested: ["1.100"]} # 1.91 is the oldest that cargo-nextest accepts
+app_types: [api, library]
+detect:
+  files: [Cargo.lock] # only at the root of a workspace
+priority: 40
+extends: [api-any]
+commands:
+  static: {tool: rustfmt and Clippy, run: cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings}
+  # One run covers unit and integration tests, so coverage is measured once.
+  unit: &tests
+    tool: cargo-nextest and cargo-llvm-cov
+    run: mkdir -p reports/coverage && cargo llvm-cov nextest --workspace --profile ci --cobertura --output-path reports/coverage/cobertura.xml
+  integration: *tests
+alternatives:
+  unit: [cargo-tarpaulin]
+  integration: [Testcontainers]
+  security: [cargo-audit, cargo-deny]
+reports:
+  junit: [target/nextest/ci/junit.xml]
+  coverage: {format: cobertura, path: reports/coverage/cobertura.xml}
+verified: true

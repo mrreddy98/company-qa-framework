@@ -1,0 +1,28 @@
+id: node-api
+name: Node.js API
+languages: [typescript, javascript]
+versions: {supported: ["22", "24"], tested: ["22"]} # Node.js
+app_types: [api]
+detect:
+  contains:
+    package.json: ['"express"', '"fastify"', '"@nestjs/core"', '"koa"', '"@hapi/hapi"', '"hono"']
+priority: 40
+extends: []
+commands:
+  static: {tool: "TypeScript, ESLint and Prettier", run: npm run test:static}
+  # `npm test` runs unit, integration, contract and resilience once, with coverage.
+  unit: {tool: Vitest, run: npm test}
+  integration: {tool: Vitest with a real database, run: npm test}
+  api: {tool: Vitest and Supertest, run: npm test}
+  contract: {tool: Vitest and Ajv against openapi.json, run: npm test}
+  resilience: {tool: Vitest with a failing dependency, run: npm test}
+  security: {tool: npm audit (dependencies only), run: npm run test:security}
+  performance: {tool: autocannon, run: npm run test:performance}
+alternatives:
+  unit: [Jest, "node:test"]
+  performance: [k6]
+  contract: [Pact, Schemathesis]
+reports:
+  junit: [reports/junit/*.xml]
+  coverage: {format: lcov, path: coverage/lcov.info}
+verified: true

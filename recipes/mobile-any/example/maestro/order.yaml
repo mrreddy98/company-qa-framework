@@ -1,0 +1,14 @@
+appId: ${MAESTRO_APP_ID}
+name: "[P0] shows the discounted total"
+tags: [e2e]
+---
+- launchApp:
+    clearState: true
+- tapOn: "Unit price in cents"
+- inputText: "10005"
+- tapOn: "Quantity"
+- inputText: "1"
+- hideKeyboard
+- tapOn: "Calculate"
+# 10% of 10,005 is 1,000.5: half up takes off 1,001, so 9,004 is left.
+- assertVisible: "Total: 9004 cents"

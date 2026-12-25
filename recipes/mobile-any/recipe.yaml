@@ -1,0 +1,19 @@
+id: mobile-any
+name: Any mobile app, tested on a device
+languages: [any]
+versions: {supported: ["Maestro 2.14"], tested: []}
+app_types: [mobile]
+detect:
+  files: [mobile-any.recipe] # matches nothing: mobile recipes extend this one, or list it in qa.yaml
+priority: 0
+extends: []
+commands: # MAESTRO_APP_ID is the ID of the installed app, such as com.example.orders.dev
+  e2e: {tool: Maestro, run: 'mkdir -p reports/junit && maestro test --include-tags e2e --format junit --output reports/junit/e2e.xml maestro'}
+  offline: {tool: Maestro on Android, run: 'mkdir -p reports/junit && maestro test --include-tags offline --format junit --output reports/junit/offline.xml maestro'}
+  security: {tool: Trivy, run: 'trivy fs --exit-code 1 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig --skip-dirs .qa-framework .'}
+alternatives:
+  e2e: [Appium, Detox, Espresso, XCUITest]
+  security: [MobSF, Semgrep]
+reports:
+  junit: [reports/junit/*.xml] # no coverage: a black-box test cannot see source lines
+verified: false # the flows passed Maestro's syntax check; no device was available to run them

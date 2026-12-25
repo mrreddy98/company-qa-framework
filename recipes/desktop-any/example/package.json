@@ -1,0 +1,21 @@
+{
+  "name": "orders-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "typecheck": "tsc --noEmit",
+    "pretest:unit": "node -e \"for (const d of ['junit', 'coverage']) fs.mkdirSync('reports/' + d, { recursive: true })\"",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=src/order-total.js --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit/unit.xml --test-reporter=lcov --test-reporter-destination=reports/coverage/lcov.info tests/*.test.js",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "electron": "45.8.2",
+    "typescript": "7.1.2"
+  }
+}

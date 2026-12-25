@@ -1,0 +1,58 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.5;
+  color: #1f2933;
+}
+body {
+  margin: 0;
+}
+header,
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+nav ul {
+  display: flex;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: #0b5394;
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+.columns {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: 1fr 1fr;
+}
+label {
+  display: block;
+  margin-top: 1rem;
+}
+input,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem;
+  font: inherit;
+}
+button {
+  margin-top: 1rem;
+  padding: 0.75rem 1.5rem;
+  font: inherit;
+  color: #fff;
+  background: #0b5394;
+  border: 0;
+}
+:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+@media (max-width: 40rem) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}

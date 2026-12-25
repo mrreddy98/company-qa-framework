@@ -1,0 +1,24 @@
+id: api-any
+name: Any backend, tested over HTTP
+languages: [any]
+versions: {supported: ["3.11", "3.12", "3.13"], tested: ["3.13"]} # Python that runs the tests; your backend can be any language
+app_types: [api]
+detect:
+  files: [api-any.recipe] # matches nothing: backend recipes extend this one, or list it in qa.yaml
+priority: 0
+extends: []
+commands: # QA_HOME is the folder of this framework
+  api: {tool: pytest + httpx, run: 'PYTHONPATH="${QA_HOME:?}" python -m pytest qa -c qa/pytest.ini -m "api or contract" --junitxml=reports/junit/api.xml'}
+  contract: {tool: OpenAPI response check, run: 'PYTHONPATH="${QA_HOME:?}" python -m pytest qa -c qa/pytest.ini -m "api or contract" --junitxml=reports/junit/api.xml'}
+  resilience: {tool: pytest, run: 'PYTHONPATH="${QA_HOME:?}" python -m pytest qa -c qa/pytest.ini -m resilience --junitxml=reports/junit/resilience.xml'}
+  security: {tool: Trivy, run: 'trivy fs --exit-code 1 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig --skip-dirs .qa-framework .'}
+  performance: {tool: k6, run: 'BASE_URL="${APP_API__URL:?}" k6 run "${QA_HOME:?}/non_functional/load/k6_load.js"'}
+alternatives:
+  api: [REST Assured, Bruno, "your language's HTTP client"]
+  contract: [Schemathesis, Pact]
+  resilience: [Toxiproxy]
+  security: [Semgrep, CodeQL, OWASP ZAP, "your language's dependency audit"]
+  performance: [Locust, Gatling]
+reports:
+  junit: [reports/junit/*.xml] # no coverage: a black-box test cannot see source lines
+verified: true

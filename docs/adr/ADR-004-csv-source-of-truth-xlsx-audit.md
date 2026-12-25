@@ -17,7 +17,7 @@ Storing `.xlsx` binary files as the primary source of truth in Git causes:
 
 We enforce a strict separation between **input source of truth** and **audit output**:
 
-1. **CSV is the ONLY committed source of truth** (UTF-8, stored under `apps/<app>/data/*.csv` or `examples/data/*.csv`).
+1. **CSV is the ONLY committed source of truth** (UTF-8, stored in the app's `data/` folder; ours are in `examples/data/`).
    - Raw input strings (whitespace, Unicode, SQLi, XSS payloads) are preserved verbatim.
    - Expected columns (`expected_status`, `expected_total`, `expected_error`) are authored from the PRD/spec **before** execution — never copied blindly from SUT output.
 2. **Styled Excel (`.xlsx`) is strictly a generated build artifact** produced by `core/ddt/reporter.py` (`write_input_xlsx` and `write_results_xlsx`) and ignored by Git (`reports/`).
@@ -31,7 +31,7 @@ We enforce a strict separation between **input source of truth** and **audit out
 ### Positive
 - **Clean, reviewable PRs:** Adding or editing a DDT case produces a crisp 1-line text diff in GitHub.
 - **Zero merge pain:** Concurrent additions to CSV matrices merge cleanly.
-- **Executive & audit delight:** Every CI run still uploads a polished, color-coded Excel workbook (`ddt-audit-reports` artifact) ready for sign-off.
+- **Executive & audit delight:** Every CI run still uploads a polished, color-coded Excel workbook (`test-reports` artifact) ready for sign-off.
 - **Data integrity:** Text formatting (`@`) prevents silent Excel corruption of phone numbers, ZIP codes, SKUs, or injection strings.
 
 ### Negative / Trade-offs
