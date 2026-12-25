@@ -83,6 +83,19 @@ jobs:
           cache: ${{ matrix.recipe == 'java' && 'maven' || 'gradle' }}
           cache-dependency-path: recipes/${{ matrix.recipe }}/example/**/${{ matrix.recipe == 'java' && 'pom.xml' || '*.gradle.kts' }}
 
+      # Maven Central limits downloads from shared runners. Ask Google's copy of it first.
+      - name: Use a second source for libraries
+        if: matrix.recipe == 'kotlin' || matrix.recipe == 'android'
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          beforeSettings { settings ->
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              }
+          }
+          EOF
+
       # The examples contain no wrapper, because its .jar cannot be reviewed.
       - name: Create the Gradle wrapper
         if: matrix.recipe == 'kotlin' || matrix.recipe == 'android'
@@ -154,17 +167,6 @@ jobs:
         run: |
           (cd "$EXAMPLE" && flutter pub get)
           dart pub global activate junitreport 2.0.2
-
-      # Maven Central sometimes answers "too many requests". Retry the download, never the tests.
-      - name: Download the Android libraries
-        if: matrix.recipe == 'android'
-        working-directory: ${{ env.EXAMPLE }}
-        run: |
-          for wait in 30 60 120 0; do
-            ./gradlew generateDebugUnitTestLintModel && exit 0
-            sleep "$wait"
-          done
-          exit 1
 
       - name: Run the example
         env:
