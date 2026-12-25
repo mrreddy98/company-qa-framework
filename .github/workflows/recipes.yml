@@ -96,6 +96,14 @@ jobs:
           }
           EOF
 
+      # Robolectric downloads its Android files itself and does not use Gradle's settings.
+      - name: Use the second source in Robolectric too
+        if: matrix.recipe == 'android'
+        run: >-
+          echo "JAVA_TOOL_OPTIONS=-Drobolectric.dependency.repo.id=mirror
+          -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2"
+          >> "$GITHUB_ENV"
+
       # The examples contain no wrapper, because its .jar cannot be reviewed.
       - name: Create the Gradle wrapper
         if: matrix.recipe == 'kotlin' || matrix.recipe == 'android'
